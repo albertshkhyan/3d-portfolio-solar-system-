@@ -29,11 +29,10 @@ export function ArchitecturePanel() {
               key={topic.name}
               variants={fadeInUp}
               custom={index}
-              whileHover={{ scale: 1.01 }}
               className="p-4 glass-card"
             >
-              <h3 className="card-title text-purple-300 mb-1.5">{topic.name}</h3>
-              <p className="text-[13px] text-zinc-400 leading-relaxed">{topic.description}</p>
+              <h3 className="card-title text-ink mb-1.5">{topic.name}</h3>
+              <p className="text-[13px] text-ink-2 leading-relaxed">{topic.description}</p>
             </motion.li>
           ))}
         </ul>

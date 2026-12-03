@@ -41,29 +41,26 @@ export function SectionRail() {
                 aria-current={isActive ? 'page' : undefined}
                 aria-keyshortcuts={String(index)}
                 title={label}
-                className={`group relative flex items-center gap-2.5 w-full h-8 pl-2.5 pr-2.5 lg:pr-3 rounded-xl
+                className={`group relative flex items-center gap-2.5 w-full h-8 pl-2.5 pr-2.5 lg:pr-3 rounded-lg
                             text-[13px] font-medium transition-colors focus-ring
-                            ${isActive ? 'text-white' : 'text-zinc-400 hover:text-white hover:bg-white/5'}`}
+                            ${isActive ? 'text-ink' : 'text-ink-2 hover:text-ink hover:bg-white/5'}`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="rail-active"
-                    className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-white/10"
+                    className="absolute inset-0 rounded-lg bg-white/[0.08]"
                     transition={{ type: 'spring', damping: 30, stiffness: 400 }}
                     aria-hidden="true"
                   />
                 )}
                 <span
-                  className="relative w-2.5 h-2.5 rounded-full flex-shrink-0 transition-shadow"
-                  style={{
-                    background: color,
-                    boxShadow: isActive ? `0 0 10px 2px ${color}90` : undefined,
-                  }}
+                  className="relative w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ background: color }}
                   aria-hidden="true"
                 />
                 <span className="sr-only lg:not-sr-only lg:relative lg:flex-1 lg:text-left">{label}</span>
                 <kbd
-                  className="relative hidden lg:inline text-[11px] font-mono text-zinc-500 group-hover:text-zinc-400"
+                  className="relative hidden lg:inline text-[11px] font-mono tabular-nums text-ink-3 group-hover:text-ink-2"
                   aria-hidden="true"
                 >
                   {index}

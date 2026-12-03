@@ -84,21 +84,21 @@ export function Galaxy() {
             onClick={() => setZoomIntent('reset')}
             aria-label="You are here: the Sun. Back to the solar system"
             className="group absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center
-                       rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                       rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <span
-              className="absolute w-3 h-3 rounded-full bg-amber-300/70 motion-safe:animate-ping"
+              className="absolute w-3 h-3 rounded-full bg-accent/70 motion-safe:animate-ping"
               aria-hidden="true"
             />
             <span
-              className="relative w-2.5 h-2.5 rounded-full bg-amber-200 shadow-[0_0_10px_3px_rgba(252,211,77,0.75)]
+              className="relative w-2.5 h-2.5 rounded-full bg-accent-hover shadow-[0_0_10px_3px_rgba(233,176,79,0.7)]
                          group-hover:scale-125 transition-transform"
               aria-hidden="true"
             />
             <span
               className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full whitespace-nowrap
-                         bg-black/65 border border-white/10 text-[11px] font-medium text-white/90
-                         group-hover:text-white group-hover:border-amber-300/40 transition-colors"
+                         bg-surface/90 border border-line-strong text-[11px] font-medium text-ink
+                         group-hover:border-accent/50 transition-colors"
               aria-hidden="true"
             >
               You are here · Sun

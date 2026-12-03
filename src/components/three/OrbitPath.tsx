@@ -25,7 +25,7 @@ export function OrbitPath({ radius, segments = 128, opacity = 0.15 }: OrbitPathP
   return (
     <Line
       points={points}
-      color="#6366f1"
+      color="#8f8b82"
       lineWidth={1}
       transparent
       opacity={opacity}

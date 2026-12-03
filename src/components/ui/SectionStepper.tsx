@@ -14,8 +14,8 @@ export function SectionStepper({ className = '' }: { className?: string }) {
   const next = SECTIONS_ORDER[index + 1]
 
   const buttonClass =
-    'flex items-center gap-1.5 min-w-0 px-3 py-2 rounded-xl text-[13px] font-medium text-zinc-300 ' +
-    'hover:text-white hover:bg-white/10 transition-colors focus-ring ' +
+    'flex items-center gap-1.5 min-w-0 px-3 py-2 rounded-xl text-[13px] font-medium text-ink ' +
+    'hover:text-ink hover:bg-white/10 transition-colors focus-ring ' +
     'disabled:opacity-40 disabled:pointer-events-none'
 
   return (
@@ -35,7 +35,7 @@ export function SectionStepper({ className = '' }: { className?: string }) {
         <span className="truncate">{prev ? SECTION_META[prev].label : 'Start'}</span>
       </button>
 
-      <span className="text-[12px] tabular-nums text-zinc-500" aria-hidden="true">
+      <span className="text-[12px] tabular-nums text-ink-3" aria-hidden="true">
         {index + 1} / {SECTIONS_ORDER.length}
       </span>
 

@@ -315,7 +315,7 @@ export function Planet({ planet, children }: PlanetProps) {
           <span
             ref={labelRef}
             className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none
-                       transition-opacity duration-200 bg-black/60 border border-white/10 text-[11px] font-medium text-white/80"
+                       transition-opacity duration-200 bg-surface/80 border border-line text-[11px] font-medium text-ink-2"
             aria-hidden="true"
           >
             <span

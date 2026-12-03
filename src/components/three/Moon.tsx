@@ -74,7 +74,7 @@ export function Moon({ project, index }: MoonProps) {
           key={texture ? 'textured' : 'color'}
           map={texture}
           color={texture ? undefined : '#b0b0b0'}
-          emissive={highlighted ? '#7c3aed' : '#000000'}
+          emissive={highlighted ? '#e9b04f' : '#000000'}
           emissiveIntensity={highlighted ? 0.18 : 0}
           toneMapped={false}
         />

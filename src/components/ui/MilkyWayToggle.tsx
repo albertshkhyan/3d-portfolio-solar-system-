@@ -19,10 +19,8 @@ export function MilkyWayToggle() {
     <motion.button
       type="button"
       onClick={() => setZoomIntent(inMilkyWayRange ? 'reset' : 'milky-way')}
-      className="fixed top-8 right-8 z-40 flex items-center gap-2 px-3 py-2 glass-panel !rounded-xl text-sm font-medium text-zinc-300 hover:text-white transition-colors focus-ring"
+      className="fixed top-8 right-8 z-40 flex items-center gap-2 h-10 px-3.5 glass-panel !rounded-xl text-[13px] font-medium text-ink-2 hover:text-ink hover:!border-line-strong transition-colors"
       aria-label={inMilkyWayRange ? 'Back to solar system' : 'Zoom out to the Milky Way'}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
     >
       {inMilkyWayRange ? (
         <>

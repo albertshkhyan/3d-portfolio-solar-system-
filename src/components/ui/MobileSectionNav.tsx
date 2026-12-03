@@ -65,7 +65,7 @@ export function MobileSectionNav() {
       className="fixed bottom-0 left-0 right-0 z-40 safe-area-inset-bottom"
       aria-label="Section navigation"
     >
-      <div className="bg-zinc-950/90 backdrop-blur-xl border-t border-white/10 shadow-[0_-8px_32px_rgba(0,0,0,0.4)]">
+      <div className="bg-surface/95 backdrop-blur-xl border-t border-line">
         <div className="px-4 pt-3 pb-2">
 
           <div
@@ -92,14 +92,14 @@ export function MobileSectionNav() {
                   aria-current={isActive ? 'true' : undefined}
                   whileTap={{ scale: 0.92 }}
                   transition={{ type: 'spring', damping: 20, stiffness: 400 }}
-                  className="flex flex-col items-center gap-2 flex-shrink-0 touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 rounded-2xl disabled:opacity-50 disabled:pointer-events-none"
+                  className="flex flex-col items-center gap-2 flex-shrink-0 touch-manipulation rounded-2xl disabled:opacity-50 disabled:pointer-events-none"
                 >
                   <motion.div
                     animate={{
                       scale: isActive ? NAV_ITEM.activeScale : 1,
                       boxShadow: isActive
-                        ? `0 0 0 2px rgba(168, 85, 247, 0.5), 0 0 20px 2px ${color}60`
-                        : '0 0 0 2px transparent',
+                        ? '0 0 0 2px #07080a, 0 0 0 3.5px #e9b04f'
+                        : '0 0 0 2px transparent, 0 0 0 3.5px transparent',
                     }}
                     transition={{ type: 'spring', damping: 25, stiffness: 300 }}
                     className="relative rounded-full overflow-hidden flex items-center justify-center flex-shrink-0"
@@ -127,7 +127,7 @@ export function MobileSectionNav() {
                         />
                         {!loaded[planet.id] && (
                           <span
-                            className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-white"
+                            className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-ink"
                             style={{ backgroundColor: color }}
                           >
                             {planet.label.charAt(0)}
@@ -135,14 +135,14 @@ export function MobileSectionNav() {
                         )}
                       </>
                     ) : (
-                      <span className="text-xs font-semibold text-white">
+                      <span className="text-xs font-semibold text-ink">
                         {shortLabel}
                       </span>
                     )}
                   </motion.div>
                   <span
                     className={`text-[10px] font-medium max-w-[56px] truncate transition-colors ${
-                      isActive ? 'text-white' : 'text-zinc-500'
+                      isActive ? 'text-ink' : 'text-ink-3'
                     }`}
                   >
                     {shortLabel}

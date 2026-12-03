@@ -35,14 +35,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryStat
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#050510] text-white p-8">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-            <p className="text-gray-400 mb-4">{this.state.error?.message}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-purple-600 rounded-lg"
-            >
+        <div className="min-h-screen flex items-center justify-center bg-space text-ink p-8">
+          <div className="text-center max-w-sm">
+            <h1 className="text-xl font-semibold mb-2">The 3D scene couldn’t start</h1>
+            <p className="text-ink-2 text-sm mb-5">{this.state.error?.message}</p>
+            <button type="button" onClick={() => window.location.reload()} className="btn-primary">
               Reload Page
             </button>
           </div>
@@ -62,41 +59,27 @@ interface LoadingScreenProps {
   message?: string
 }
 
-function LoadingScreen({ progress = 0, message = 'Loading universe...' }: LoadingScreenProps) {
+function LoadingScreen({ progress = 0, message = 'Loading' }: LoadingScreenProps) {
   const percentage = Math.round(progress * 100)
-  
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#050510]">
-      <div className="text-center">
-        <div className="relative w-20 h-20 mx-auto mb-6">
-          <div className="absolute inset-0 border-4 border-purple-500/20 rounded-full" />
-          <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
-            <circle
-              cx="40"
-              cy="40"
-              r="36"
-              fill="none"
-              stroke="url(#gradient)"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeDasharray={`${progress * 226} 226`}
-              className="transition-all duration-300"
-            />
-            <defs>
-              <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#a855f7" />
-                <stop offset="100%" stopColor="#6366f1" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <span className="absolute inset-0 flex items-center justify-center text-sm font-medium text-white">
-            {percentage}%
-          </span>
+    <div className="min-h-screen flex items-center justify-center bg-space">
+      <div
+        className="w-48 text-center"
+        role="progressbar"
+        aria-label={message}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percentage}
+      >
+        <p className="text-[13px] text-ink-2 mb-3">{message}</p>
+        <div className="h-0.5 rounded-full bg-line overflow-hidden">
+          <div
+            className="h-full bg-accent transition-[width] duration-300 ease-out"
+            style={{ width: `${Math.max(percentage, 4)}%` }}
+          />
         </div>
-        <p className="text-gray-400 text-sm">{message}</p>
-        {progress > 0 && progress < 1 && (
-          <p className="text-gray-500 text-xs mt-2">Loading textures...</p>
-        )}
+        <p className="mt-2 text-[11px] tabular-nums text-ink-3">{percentage}%</p>
       </div>
     </div>
   )
@@ -107,8 +90,7 @@ function SkipToContent() {
     <a
       href="#main-content"
       className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100]
-                 focus:px-4 focus:py-2 focus:bg-purple-600 focus:text-white focus:rounded-lg
-                 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                 focus:px-4 focus:py-2 focus:bg-accent focus:text-accent-ink focus:rounded-lg focus:font-semibold"
     >
       Skip to main content
     </a>
@@ -127,14 +109,14 @@ function MainView() {
         id="main-content"
         role="main"
         aria-label="Interactive solar system portfolio"
-        className="relative w-full h-screen overflow-hidden bg-[#050510]"
+        className="relative w-full h-screen overflow-hidden bg-space"
       >
-        <BackgroundGradient />
         <ErrorBoundary>
           <div className="absolute inset-0 w-full h-full isolate">
             <SolarSystem />
           </div>
         </ErrorBoundary>
+        <BackgroundGradient />
         <GalaxyCaption />
         <HeroHeader />
         <BackButton />
@@ -170,11 +152,11 @@ function App() {
   }, [isLoaded, texturesReady, loading, preloadAll])
 
   if (!isLoaded) {
-    return <LoadingScreen message="Initializing..." />
+    return <LoadingScreen message="Preparing the scene" />
   }
 
   if (!texturesReady) {
-    return <LoadingScreen progress={progress} message="Loading textures..." />
+    return <LoadingScreen progress={progress} message="Loading planets" />
   }
 
   return <MainView />

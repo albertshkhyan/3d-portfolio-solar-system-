@@ -56,7 +56,7 @@ function Loader() {
   return (
     <mesh>
       <sphereGeometry args={[0.5, 16, 16]} />
-      <meshBasicMaterial color="#6366f1" wireframe />
+      <meshBasicMaterial color="#e9b04f" wireframe />
     </mesh>
   )
 }
@@ -81,8 +81,8 @@ export function SolarSystem() {
         dpr={[1, maxDpr]}
         gl={{ antialias: true }}
       >
-        <color attach="background" args={['#050510']} />
-        <fog attach="fog" args={['#050510', FOG.DENSE_NEAR, FOG.DENSE_FAR]} />
+        <color attach="background" args={['#07080a']} />
+        <fog attach="fog" args={['#07080a', FOG.DENSE_NEAR, FOG.DENSE_FAR]} />
         <AdaptiveResolution maxDpr={maxDpr} />
         <Suspense fallback={<Loader />}>
           <Scene />

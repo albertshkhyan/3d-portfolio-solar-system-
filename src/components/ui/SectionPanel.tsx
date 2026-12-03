@@ -103,7 +103,7 @@ export function SectionPanel() {
         aria-label={SECTION_NAMES[activeSection] || activeSection}
         className={
           isMobile
-            ? 'fixed inset-x-0 bottom-0 z-40 rounded-t-2xl overflow-hidden flex flex-col bg-zinc-900/95 backdrop-blur-xl border-t border-white/10'
+            ? 'fixed inset-x-0 bottom-0 z-40 rounded-t-2xl overflow-hidden flex flex-col bg-surface/[0.97] backdrop-blur-xl border-t border-line-strong'
             : 'fixed right-8 top-1/2 -translate-y-1/2 z-40'
         }
         drag={isMobile ? 'y' : false}
@@ -119,10 +119,10 @@ export function SectionPanel() {
       >
         {isMobile && (
           <motion.div
-            className="flex-shrink-0 relative h-10 flex justify-center pt-2.5 bg-zinc-900/95 border-b border-white/5 touch-none cursor-grab active:cursor-grabbing"
+            className="flex-shrink-0 relative h-10 flex justify-center pt-2.5 bg-transparent border-b border-line touch-none cursor-grab active:cursor-grabbing"
             onPointerDown={(e) => dragControls.start(e)}
           >
-            <div className="w-10 h-1 rounded-full bg-white/30" aria-hidden="true" />
+            <div className="w-10 h-1 rounded-full bg-white/25" aria-hidden="true" />
             <button
               type="button"
               onClick={() => {
@@ -130,12 +130,12 @@ export function SectionPanel() {
               }}
               aria-label={expanded ? 'Collapse panel' : 'Expand panel'}
               aria-expanded={expanded}
-              className="absolute right-2 top-1 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 transition-colors touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+              className="absolute right-2 top-1 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 transition-colors touch-manipulation"
             >
               {expanded ? (
-                <ChevronDown className="w-4 h-4 text-white" aria-hidden="true" />
+                <ChevronDown className="w-4 h-4 text-ink" aria-hidden="true" />
               ) : (
-                <ChevronUp className="w-4 h-4 text-white" aria-hidden="true" />
+                <ChevronUp className="w-4 h-4 text-ink" aria-hidden="true" />
               )}
             </button>
           </motion.div>

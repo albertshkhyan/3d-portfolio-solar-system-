@@ -71,15 +71,16 @@ export function MiniMap() {
             transition={{ type: 'spring', damping: 20, stiffness: 300 }}
             className="relative"
           >
-            <div className="glass-panel p-4 rounded-2xl">
-              <div className="flex items-center justify-between mb-3 px-1">
-                <span className="text-sm font-medium text-white/70">Solar Map</span>
+            <div className="glass-panel p-3 !rounded-2xl">
+              <div className="flex items-center justify-between mb-2 px-1">
+                <span className="label">Map</span>
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-1 rounded-lg hover:bg-white/10 transition-colors"
-                  aria-label="Close mini map"
+                  className="w-7 h-7 -mr-1 flex items-center justify-center rounded-md text-ink-3 hover:text-ink hover:bg-white/10 transition-colors"
+                  aria-label="Hide mini map"
                 >
-                  <X size={14} className="text-white/50" />
+                  <X size={14} aria-hidden="true" />
                 </button>
               </div>
 
@@ -88,7 +89,7 @@ export function MiniMap() {
                 style={{
                   width: MAP_SIZE,
                   height: MAP_SIZE,
-                  background: 'radial-gradient(circle at center, rgba(30, 20, 50, 0.8) 0%, rgba(10, 5, 20, 0.95) 100%)',
+                  background: '#0b0c0e',
                 }}
               >
                 {PLANETS.map((planet) => {
@@ -96,7 +97,7 @@ export function MiniMap() {
                   return (
                     <div
                       key={`orbit-${planet.id}`}
-                      className="absolute rounded-full border border-white/5"
+                      className="absolute rounded-full border border-white/[0.07]"
                       style={{
                         width: orbitRadius * 2,
                         height: orbitRadius * 2,
@@ -115,8 +116,8 @@ export function MiniMap() {
                     height: 10,
                     left: MAP_SIZE / 2 - 5,
                     top: MAP_SIZE / 2 - 5,
-                    background: 'radial-gradient(circle, #fbbf24 0%, #f59e0b 100%)',
-                    boxShadow: '0 0 12px 4px rgba(251, 191, 36, 0.6)',
+                    background: '#e9b04f',
+                    boxShadow: '0 0 8px 2px rgba(233, 176, 79, 0.45)',
                   }}
                 />
 
@@ -157,10 +158,11 @@ export function MiniMap() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
             onClick={() => setIsOpen(true)}
-            className="glass-panel p-3 rounded-2xl hover:bg-white/10 transition-colors group"
-            aria-label="Open mini map"
+            type="button"
+            className="glass-panel w-12 h-12 !rounded-xl flex items-center justify-center text-ink-2 hover:text-ink transition-colors"
+            aria-label="Show mini map"
           >
-            <MapIcon size={20} className="text-white/70 group-hover:text-white transition-colors" />
+            <MapIcon size={18} aria-hidden="true" />
           </motion.button>
         )}
       </AnimatePresence>

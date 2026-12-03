@@ -19,19 +19,19 @@ export function GalaxyCaption() {
           role="note"
           aria-live="polite"
         >
-          <p className="text-sm font-medium text-white/90">
+          <p className="text-sm font-medium text-ink">
             The Milky Way · about 100,000 light-years across
           </p>
-          <p className="mt-1 text-[12px] text-zinc-400 leading-snug">
+          <p className="mt-1 text-[12px] text-ink-2 leading-snug">
             At this scale the whole Solar System is far smaller than a single pixel.
           </p>
-          <p className="mt-2 text-[10px] text-zinc-500 pointer-events-auto">
+          <p className="mt-2 text-[10px] text-ink-3 pointer-events-auto">
             Image:{' '}
             <a
               href="https://www.cosmos.esa.int/web/gaia/milky-way"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-zinc-600 hover:text-zinc-300"
+              className="underline decoration-ink-3 hover:text-ink"
             >
               ESA/Gaia/DPAC, Stefan Payne-Wardenaar
             </a>{' '}
@@ -40,7 +40,7 @@ export function GalaxyCaption() {
               href="https://creativecommons.org/licenses/by-sa/3.0/igo/"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-zinc-600 hover:text-zinc-300"
+              className="underline decoration-ink-3 hover:text-ink"
             >
               CC BY-SA 3.0 IGO
             </a>

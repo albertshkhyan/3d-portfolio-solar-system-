@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { MapPin, Sparkles } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { GlassPanel } from '../ui/GlassPanel'
 import { PlanetImage } from '../ui/PlanetImage'
 import { ABOUT_CONTENT } from '../../data/portfolio'
@@ -26,7 +26,7 @@ export function AboutPanel() {
           </div>
         </motion.div>
 
-        <motion.p variants={fadeInUp} className="text-zinc-300 mb-5 leading-relaxed text-[15px]">
+        <motion.p variants={fadeInUp} className="text-ink-2 mb-5 leading-relaxed text-[15px]">
           {ABOUT_CONTENT.bio}
         </motion.p>
 
@@ -38,15 +38,15 @@ export function AboutPanel() {
         >
           {ABOUT_CONTENT.highlights.map((highlight, i) => (
             <li key={i} className="flex items-start gap-3 text-[14px]">
-              <Sparkles className="w-4 h-4 text-purple-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
-              <span className="text-zinc-200">{highlight}</span>
+              <span className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span className="text-ink">{highlight}</span>
             </li>
           ))}
         </motion.ul>
 
         <motion.div
           variants={fadeInUp}
-          className="flex items-center gap-2 text-[13px] text-zinc-500 pt-2 border-t border-zinc-800"
+          className="flex items-center gap-2 text-[13px] text-ink-3 pt-3 border-t border-line"
         >
           <MapPin className="w-4 h-4" aria-hidden="true" />
           <span aria-label="Location">{ABOUT_CONTENT.location}</span>
