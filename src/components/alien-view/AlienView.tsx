@@ -5,21 +5,41 @@ import { useTexture } from '../../hooks/useTexture'
 import { EARTH_TEXTURES } from '../../data/portfolio'
 import { AlienEarth } from './AlienEarth'
 import { LINGER_S, T, earthPose, lerp, seg } from './timeline'
-import { ALIEN_ART as A, ALIEN_ART_URLS } from './assets'
+import { ALIEN_ART as A, ALIEN_ART_URLS, prefersReducedMotion } from './assets'
+import { TREX_BEATS, TREX_CREDIT, type TrexScene } from './trexScene'
 
 /**
  * "Watch as an alien": what someone 66 million light-years away would see through very good
  * binoculars if they looked at Earth right now: light that left it 66 million years ago.
  *
  * Sequence: Earth grows from a dot (optical zoom, our real Earth textures) → close-up on
- * Hell Creek, Montana → dive through clouds → late-Cretaceous scene with a walking T. rex.
- * Reduced motion: the final scene is shown still.
+ * Hell Creek, Montana → dive through clouds → a real-time 3D Hell Creek at golden hour: a T. rex
+ * walks in, stops, looks back at the lens, roars and charges it. Signal lost.
+ *
+ * The 3D finale needs WebGL and the model; until the model is in, the view holds on the clouds
+ * ("Focusing optics…"). If it fails (or takes too long) the 2D parallax scene plays instead.
+ * Reduced motion: the 2D scene is shown still.
  */
 
 /** Longest we wait for art and the Earth map before starting the clock anyway */
 const MAX_WAIT_MS = 4000
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const reducedMotion = prefersReducedMotion
+
+/** Longest we hold on the clouds waiting for the 3D scene before playing the 2D one */
+const MAX_HOLD_S = 20
+/** Clock time at which the 3D scene's own clock starts (it starts just before the cloud break) */
+const SCENE_3D_START = T.scene - 0.4
+/** Clock time of the jaw snap at the lens: the signal is lost */
+const SIGNAL_LOST = SCENE_3D_START + TREX_BEATS.snap
+
+/** Phones and small GPUs get a lighter 3D scene */
+const lowPowerDevice = () =>
+  window.matchMedia('(pointer: coarse)').matches ||
+  Math.min(window.screen.width, window.screen.height) < 700 ||
+  (navigator.hardwareConcurrency ?? 8) <= 4
+
+type Status3d = 'loading' | 'ready' | 'failed'
 
 /**
  * Scene layers: [key, push-in (extra scale by the end), depth (how far it shifts as you look around)].
@@ -41,7 +61,23 @@ const TREX_HEAD_OFFSET = 0.15
 /** Arrow-key step, in look units (-1..1) */
 const KEY_STEP = 0.25
 
-type LayerKey = 'sky' | 'far' | 'mid' | 'fg' | 'clouds' | 'flash' | 'trexWrap' | 'trex' | 'earth' | 'pan'
+type LayerKey =
+  | 'sky'
+  | 'far'
+  | 'mid'
+  | 'fg'
+  | 'clouds'
+  | 'flash'
+  | 'trexWrap'
+  | 'trex'
+  | 'earth'
+  | 'pan'
+  | 'shake'
+  | 'reticle'
+  | 'lost'
+  | 'blackout'
+  | 'credit'
+  | 'endCaption'
 
 /** The 16:9 scene frame (covering the viewport) and how far it can pan before showing its edges */
 /**
@@ -74,6 +110,51 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
   const [run, setRun] = useState(0)
   const [showEarth, setShowEarth] = useState(() => !reducedMotion())
   const dayMap = useTexture(EARTH_TEXTURES.day)
+
+  // The 3D finale: built while the globe plays, so it's ready by the cloud dive
+  const host3dRef = useRef<HTMLDivElement>(null)
+  const canvas3dRef = useRef<HTMLCanvasElement | null>(null)
+  const rex = useRef<{ scene: TrexScene | null; status: Status3d }>({
+    scene: null,
+    status: reducedMotion() ? 'failed' : 'loading',
+  })
+  /** Which finale this run plays: decided just before the cloud break */
+  const [mode3d, setMode3d] = useState(false)
+  const [ended, setEnded] = useState(false)
+
+  useEffect(() => {
+    const host = host3dRef.current
+    const state = rex.current
+    if (!host || state.status === 'failed') return
+    // A fresh canvas per scene: a disposed renderer loses its context, which a canvas keeps for good
+    const canvas = document.createElement('canvas')
+    canvas.className = 'alien-canvas'
+    host.appendChild(canvas)
+    canvas3dRef.current = canvas
+    let disposed = false
+    const onResize = () => state.scene?.resize(window.innerWidth, window.innerHeight)
+    import('./trexScene')
+      .then((m) => m.createTrexScene(canvas, { lowPower: lowPowerDevice() }))
+      .then((scene) => {
+        if (disposed) return scene.dispose()
+        state.scene = scene
+        state.status = 'ready'
+        onResize()
+        window.addEventListener('resize', onResize)
+      })
+      .catch((error: unknown) => {
+        if (disposed) return
+        console.warn('Alien view: 3D scene unavailable, showing the 2D scene', error)
+        state.status = 'failed'
+      })
+    return () => {
+      disposed = true
+      window.removeEventListener('resize', onResize)
+      state.scene?.dispose()
+      state.scene = null
+      canvas.remove()
+    }
+  }, [])
 
   const containerRef = useFocusTrap<HTMLDivElement>({
     isActive: true,
@@ -117,12 +198,29 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
     lookStart.y = lookStart.ty = 0
     let raf = 0
     let last = performance.now()
+    let held = 0
+    let use3d = rex.current.status === 'ready'
+    let endedShown = false
+    rex.current.scene?.reset()
 
     const frame = (now: number) => {
+      const rawDt = (now - last) / 1000
+      const dt = Math.min(rawDt, 0.05)
+      last = now
+      const r = rex.current
+      // The 3D scene isn't ready by the cloud dive: hold on the clouds (the whole clock pauses)
+      const clock = (now - (startRef.current ?? now)) / 1000
+      const waiting = !still && r.status === 'loading' && clock > T.scene - 0.7 && held < MAX_HOLD_S
+      if (waiting && startRef.current !== null) {
+        held += rawDt
+        startRef.current += rawDt * 1000
+      }
       // Reduced motion: hold the final, captioned frame (looking around still works)
       const t = still ? T.end + 3 : (now - (startRef.current ?? now)) / 1000
-      const dt = Math.min((now - last) / 1000, 0.05)
-      last = now
+      if (t < T.scene - 0.5 && use3d !== (r.status === 'ready')) {
+        use3d = r.status === 'ready'
+        setMode3d(use3d)
+      }
       const vw = window.innerWidth
       const vh = window.innerHeight
 
@@ -139,14 +237,13 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
         L.clouds.style.opacity = String(Math.min(1, Math.sin(Math.PI * k) * 1.1))
         L.clouds.style.transform = `scale(${lerp(1, 3.6, k * k)})`
       }
-      if (L.flash)
-        L.flash.style.opacity = String(Math.sin(Math.PI * seg(t, T.scene - 0.5, T.scene + 0.7)) * 0.85)
+      const breakFlash = Math.sin(Math.PI * seg(t, T.scene - 0.5, T.scene + 0.7)) * 0.85
 
       // 3) Hell Creek: parallax push-in, T. rex walks
       const s = seg(t, T.scene, T.end)
       const se = 1 - Math.pow(1 - s, 3)
       const showAmount = seg(t, T.scene - 0.1, T.scene + 0.4)
-      const show = String(showAmount)
+      const show = String(use3d ? 0 : showAmount)
 
       // Look around: on screens narrower than 16:9 the whole frame pans to reveal the cropped sides;
       // on top of that each layer shifts by its depth (grows with the push-in, which adds the margin)
@@ -168,22 +265,69 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
         L.trex.style.transform = `translate(${Math.max(0, walk) * 0.9}%, ${Math.abs(Math.sin(step)) * -0.6}%) rotate(${Math.sin(step) * 0.5}deg)`
       }
 
+      // 3) in 3D: the T. rex walks in, looks back, roars, charges; flash, "Signal lost", blackout
+      const sceneT = t - SCENE_3D_START
+      let hit = 0
+      if (use3d && r.scene) {
+        if (L.shake) {
+          L.shake.style.transform =
+            t > SIGNAL_LOST && t < SIGNAL_LOST + 0.6
+              ? `translate(${Math.sin(t * 97) * 9}px, ${Math.sin(t * 83) * 7}px)`
+              : ''
+        }
+        // Rendering stops once the screen is black
+        if (sceneT > -0.2 && t < SIGNAL_LOST + 1) r.scene.frame(Math.max(0, sceneT))
+        hit = seg(t, SIGNAL_LOST, SIGNAL_LOST + 0.12) * (1 - seg(t, SIGNAL_LOST + 0.12, SIGNAL_LOST + 0.7))
+        if (L.lost) {
+          L.lost.style.opacity = String(
+            t > SIGNAL_LOST && t < SIGNAL_LOST + 2.2
+              ? (Math.sin(t * 40) > -0.3 ? 1 : 0.25) * (1 - seg(t, SIGNAL_LOST + 1.6, SIGNAL_LOST + 2.2))
+              : 0
+          )
+        }
+        if (L.blackout) L.blackout.style.opacity = String(seg(t, SIGNAL_LOST + 0.15, SIGNAL_LOST + 0.9))
+        if (L.credit) L.credit.style.opacity = String(seg(t, T.scene + 1, T.scene + 2))
+        const isEnded = t > SIGNAL_LOST + 2.2
+        if (L.reticle) L.reticle.style.opacity = isEnded ? '0.12' : ''
+        if (L.endCaption) L.endCaption.style.opacity = String(seg(t, SIGNAL_LOST + 2.2, SIGNAL_LOST + 3.2))
+        if (isEnded !== endedShown) {
+          endedShown = isEnded
+          setEnded(isEnded)
+        }
+      }
+      if (canvas3dRef.current) canvas3dRef.current.style.opacity = String(use3d ? showAmount : 0)
+      if (L.flash) L.flash.style.opacity = String(Math.max(breakFlash, hit * 0.9))
+
       // HUD
       if (magRef.current) {
+        const push3d = use3d ? 1 + 0.6 * seg(t, T.scene, T.scene + 14) : 1
         magRef.current.textContent =
-          '×' + Math.round(pose.magnification * (1 + 40 * se)).toLocaleString('en-US')
+          '×' + Math.round(pose.magnification * (1 + 40 * se) * push3d).toLocaleString('en-US')
       }
       if (stageRef.current) {
-        stageRef.current.textContent =
-          t < T.toEarth - 1
+        stageRef.current.textContent = waiting
+          ? 'Focusing optics…'
+          : t < T.toEarth - 1
             ? 'Acquiring target'
             : t < T.scene
               ? 'Locking on Laramidia'
-              : 'Late Cretaceous · 66 Ma'
+              : !use3d
+                ? 'Late Cretaceous · 66 Ma'
+                : sceneT > TREX_BEATS.snap
+                  ? 'Signal lost'
+                  : sceneT > TREX_BEATS.charge
+                    ? 'Target approaching · 5 m/s'
+                    : sceneT > TREX_BEATS.roar
+                      ? 'Warning · target hostile'
+                      : sceneT > TREX_BEATS.lookBack
+                        ? 'Target is looking back'
+                        : 'Late Cretaceous · 66 Ma'
       }
-      const captionOpacity = seg(t, T.scene + 1.5, T.scene + 2.5)
+      // In 3D the place caption gives way before the T. rex turns to the lens
+      const captionOpacity =
+        seg(t, T.scene + 1.5, T.scene + 2.5) * (use3d ? 1 - seg(sceneT, TREX_BEATS.lookBack - 2.5, TREX_BEATS.lookBack - 1) : 1)
       if (captionRef.current) captionRef.current.style.opacity = String(captionOpacity)
-      if (hintRef.current) hintRef.current.style.opacity = String(lk.interacted ? 0 : captionOpacity)
+      if (hintRef.current) hintRef.current.style.opacity = String(lk.interacted || use3d ? 0 : captionOpacity)
 
       // The globe has faded out: free its WebGL context
       if (t > T.scene + 0.5) setShowEarth(false)
@@ -199,6 +343,12 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
   const replay = useCallback(() => {
     startRef.current = performance.now()
     setShowEarth(true)
+    setEnded(false)
+    const L = layers.current
+    for (const key of ['blackout', 'lost', 'endCaption', 'credit'] as const) {
+      if (L[key]) L[key].style.opacity = '0'
+    }
+    if (L.reticle) L.reticle.style.opacity = ''
     setRun((n) => n + 1)
   }, [])
 
@@ -262,23 +412,35 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
         {showEarth && <AlienEarth startRef={startRef} />}
       </div>
 
-      {/* Scene art is 16:9; this frame covers the viewport so the layers stay aligned on any screen */}
-      <div className="alien-stage" aria-hidden="true">
-        {/* Everything in here pans as you look around; the binoculars (mask, reticle) stay put */}
-        <div ref={ref('pan')} className="absolute inset-0">
-          <img ref={ref('clouds')} className="alien-fill alien-layer" src={A.clouds} alt="" />
-          <img ref={ref('sky')} className="alien-fill alien-layer" src={A.sky} alt="" />
-          <img ref={ref('far')} className="alien-fill alien-layer" src={A.far} alt="" />
-          <img ref={ref('mid')} className="alien-fill alien-layer" src={A.mid} alt="" />
-          <div ref={ref('trexWrap')} className="alien-trex-wrap">
-            <img ref={ref('trex')} className="alien-trex" src={A.trex} alt="" />
+      {/* Shakes as the T. rex hits the lens */}
+      <div ref={ref('shake')} className="absolute inset-0" aria-hidden="true">
+        {/* The 3D finale (Hell Creek at golden hour), under the clouds and the binocular mask */}
+        <div ref={host3dRef} className="absolute inset-0" />
+
+        {/* Scene art is 16:9; this frame covers the viewport so the layers stay aligned on any screen */}
+        <div className="alien-stage">
+          {/* Everything in here pans as you look around; the binoculars (mask, reticle) stay put */}
+          <div ref={ref('pan')} className="absolute inset-0">
+            <img ref={ref('clouds')} className="alien-fill alien-layer" src={A.clouds} alt="" />
+            <img ref={ref('sky')} className="alien-fill alien-layer" src={A.sky} alt="" />
+            <img ref={ref('far')} className="alien-fill alien-layer" src={A.far} alt="" />
+            <img ref={ref('mid')} className="alien-fill alien-layer" src={A.mid} alt="" />
+            <div ref={ref('trexWrap')} className="alien-trex-wrap">
+              <img ref={ref('trex')} className="alien-trex" src={A.trex} alt="" />
+            </div>
+            <img ref={ref('fg')} className="alien-fill alien-layer" src={A.foreground} alt="" />
+            <div ref={ref('flash')} className="absolute inset-0 bg-[#fff3e0] opacity-0" />
           </div>
-          <img ref={ref('fg')} className="alien-fill alien-layer" src={A.foreground} alt="" />
-          <div ref={ref('flash')} className="absolute inset-0 bg-[#fff3e0] opacity-0" />
+          {/* The signal is lost under the eyepieces: the binocular outline stays */}
+          <div ref={ref('blackout')} className="absolute inset-0 bg-black opacity-0" />
+          <div ref={ref('lost')} className="alien-lost">
+            Signal lost
+          </div>
+          <img className="alien-fill" src={A.mask} alt="" />
+          <img ref={ref('reticle')} className="alien-fill alien-reticle" src={A.reticle} alt="" />
         </div>
-        <img className="alien-fill" src={A.mask} alt="" />
-        <img className="alien-fill opacity-90" src={A.reticle} alt="" />
       </div>
+
 
       <div className="alien-hud left-4 sm:left-6 top-6">
         Target · <b>Earth</b>
@@ -313,6 +475,34 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
           {coarsePointer ? 'Drag to look around' : 'Move your cursor to look around'}
         </p>
       </div>
+
+      {ended && (
+        <div ref={ref('endCaption')} className="alien-end" role="status">
+          <p className="alien-end-title">Relax. It can’t reach you.</p>
+          <p className="alien-end-body">
+            You were watching light that left Earth 66 million years ago, just before the asteroid impact that
+            ended the age of dinosaurs. That T. rex has been gone for 66 million years. To really resolve one
+            from 66 million light-years away, a telescope would need a lens about 44 light-years wide.
+          </p>
+          <button type="button" onClick={replay} className="alien-btn alien-btn-accent">
+            <RotateCcw size={14} aria-hidden />
+            Watch again
+          </button>
+        </div>
+      )}
+
+      {mode3d && (
+        <p ref={ref('credit')} className="alien-credit">
+          T. rex model:{' '}
+          <a href={TREX_CREDIT.url} target="_blank" rel="noopener noreferrer">
+            “{TREX_CREDIT.title}” by {TREX_CREDIT.author}
+          </a>{' '}
+          ·{' '}
+          <a href={TREX_CREDIT.licenseUrl} target="_blank" rel="noopener noreferrer">
+            {TREX_CREDIT.license}
+          </a>
+        </p>
+      )}
 
       <div className="absolute right-5 bottom-5 flex gap-2">
         <button type="button" onClick={replay} className="alien-btn" aria-label="Replay">

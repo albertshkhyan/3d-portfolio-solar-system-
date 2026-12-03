@@ -29,3 +29,16 @@ export function preloadAlienArt() {
     img.src = src
   }
 }
+
+/** The 3D finale plays only with motion allowed (reduced motion keeps the still 2D scene) */
+export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Fetch and parse the T. rex model (~3 MB) in the background, so the 3D finale is ready by the
+ * cloud dive. Skipped on Data Saver and with reduced motion. Safe to call more than once.
+ */
+export function preloadAlienScene3d() {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (connection?.saveData || prefersReducedMotion()) return
+  void import('./trexScene').then((m) => m.preloadTrexModel()).catch(() => undefined)
+}
