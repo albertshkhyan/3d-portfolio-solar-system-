@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { Sparkles, Home } from 'lucide-react'
+import { Home } from 'lucide-react'
+import { SolarSystemIcon } from './SolarSystemIcon'
 import { useAppStore } from '../../store'
 import { CAMERA } from '../../config/animation'
 
@@ -29,7 +30,7 @@ export function MilkyWayToggle() {
         </>
       ) : (
         <>
-          <Sparkles size={16} aria-hidden />
+          <SolarSystemIcon size={18} />
           <span className="hidden sm:inline">Milky Way</span>
         </>
       )}
