@@ -5,6 +5,7 @@ import { PLANETS } from '../../data/portfolio'
 import { SECTION_META } from '../../data/sections'
 import type { SectionId } from '../../types'
 import { PlanetGlobe } from './PlanetGlobe'
+import { useViewport } from '../../hooks/useViewport'
 
 /** Sun (overview) first, then the planets in orbit order */
 const ITEMS: SectionId[] = ['overview', ...PLANETS.map((planet) => planet.id)]
@@ -12,6 +13,9 @@ const ITEMS: SectionId[] = ['overview', ...PLANETS.map((planet) => planet.id)]
 const GLOBE_SIZE = 38
 /** Wide enough for the longest name ("Architecture") at 11px, so labels are never cut off */
 const ITEM_WIDTH = 72
+/** Sideways phones have little height: smaller globes, names only on the active one */
+const COMPACT_GLOBE_SIZE = 28
+const COMPACT_ITEM_WIDTH = 52
 
 const ringTransition = { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 } as const
 
@@ -21,10 +25,18 @@ const ringTransition = { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 
  * - The row scrolls sideways and keeps the active planet centred; its edges fade while there's
  *   more to scroll that way.
  * - Items rise in one after another on first appearance.
+ * - Slides away while the visitor reads a section (sheet expanded or scrolling down), and on a
+ *   sideways phone whenever a section is open (its side sheet has its own steps).
  */
 export function MobileSectionNav() {
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
+  const readingHidden = useAppStore((state) => state.mobileNavHidden)
+  const { isLandscapePhone } = useViewport()
+  const hidden = readingHidden || (isLandscapePhone && activeSection !== 'overview')
+  const compact = isLandscapePhone
+  const globeSize = compact ? COMPACT_GLOBE_SIZE : GLOBE_SIZE
+  const ringSize = globeSize + 10
   const rowRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef(new Map<SectionId, HTMLButtonElement>())
 
@@ -36,7 +48,7 @@ export function MobileSectionNav() {
     const left = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     row.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
-  }, [activeSection])
+  }, [activeSection, compact])
 
   // Fade only the edges that have more content beyond them
   useEffect(() => {
@@ -69,12 +81,20 @@ export function MobileSectionNav() {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 safe-area-inset-bottom" aria-label="Sections">
+    <motion.nav
+      className="fixed bottom-0 left-0 right-0 z-40 safe-area-inset-bottom"
+      aria-label="Sections"
+      initial={false}
+      animate={{ y: hidden ? '110%' : 0 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+      inert={hidden}
+      aria-hidden={hidden || undefined}
+    >
       <div className="bg-surface/90 backdrop-blur-xl border-t border-line shadow-[0_-12px_32px_-12px_rgb(0_0_0/0.6)]">
         <div
           ref={rowRef}
-          className="flex overflow-x-auto overflow-y-hidden scrollbar-none snap-x snap-proximity
-                     touch-pan-x overscroll-x-contain px-2 pt-2.5 pb-2"
+          className={`flex overflow-x-auto overflow-y-hidden scrollbar-none snap-x snap-proximity
+                     touch-pan-x overscroll-x-contain ${compact ? 'px-2 pt-1.5 pb-1' : 'px-2 pt-2.5 pb-2'}`}
         >
           {/* Centres the row when it all fits (e.g. tablets); collapses when it scrolls */}
           <div className="flex mx-auto">
@@ -98,9 +118,9 @@ export function MobileSectionNav() {
                   whileTap={{ scale: 0.9 }}
                   className="group relative flex flex-col items-center gap-1.5 shrink-0 snap-center
                              touch-manipulation rounded-2xl py-1 focus-ring"
-                  style={{ width: ITEM_WIDTH }}
+                  style={{ width: compact ? COMPACT_ITEM_WIDTH : ITEM_WIDTH }}
                 >
-                  <span className="relative grid place-items-center" style={{ width: 48, height: 48 }}>
+                  <span className="relative grid place-items-center" style={{ width: ringSize, height: ringSize }}>
                     {isActive && (
                       <motion.span
                         layoutId="mobile-nav-ring"
@@ -116,11 +136,11 @@ export function MobileSectionNav() {
                       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
                       className="grid place-items-center group-hover:opacity-100"
                     >
-                      <PlanetGlobe sectionId={id} size={GLOBE_SIZE} spinning={isActive} />
+                      <PlanetGlobe sectionId={id} size={globeSize} spinning={isActive} />
                     </motion.span>
                   </span>
                   <span
-                    className={`text-[11px] leading-none font-medium whitespace-nowrap transition-colors duration-300 ${
+                    className={`${compact ? 'sr-only' : ''} text-[11px] leading-none font-medium whitespace-nowrap transition-colors duration-300 ${
                       isActive ? 'text-ink' : 'text-ink-3 group-hover:text-ink-2'
                     }`}
                   >
@@ -141,6 +161,6 @@ export function MobileSectionNav() {
           </div>
         </div>
       </div>
-    </nav>
+    </motion.nav>
   )
 }

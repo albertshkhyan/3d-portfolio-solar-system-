@@ -24,6 +24,8 @@ interface UIState {
   highlightedSkill: string | null
   /** Project hovered/focused on its moon or in the Projects panel: highlighted in both */
   highlightedProject: string | null
+  /** Phones: the planet bar slides away while the visitor reads (sheet expanded or scrolling down) */
+  mobileNavHidden: boolean
 }
 
 interface UIActions {
@@ -40,6 +42,7 @@ interface UIActions {
   setCameraDistance: (distance: number) => void
   setHighlightedSkill: (name: string | null) => void
   setHighlightedProject: (id: string | null) => void
+  setMobileNavHidden: (hidden: boolean) => void
 }
 
 interface TextureState {
@@ -101,6 +104,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   cameraDistance: 0,
   highlightedSkill: null,
   highlightedProject: null,
+  mobileNavHidden: false,
 
   // Texture State
   loading: false,
@@ -180,6 +184,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setHighlightedProject: (id: string | null) => {
     set({ highlightedProject: id })
+  },
+
+  setMobileNavHidden: (hidden: boolean) => {
+    if (get().mobileNavHidden !== hidden) set({ mobileNavHidden: hidden })
   },
 
   // Texture Actions

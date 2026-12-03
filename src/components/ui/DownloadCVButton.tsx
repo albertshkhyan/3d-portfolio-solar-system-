@@ -1,15 +1,13 @@
 import { motion } from 'framer-motion'
 import { FileDown } from 'lucide-react'
 import { useViewport } from '../../hooks/useViewport'
-import { useAppStore } from '../../store'
 import resumePdf from '../../assets/cv/Albert_Shkhyan_Resume.pdf'
 
 export function DownloadCVButton() {
   const { isMobile } = useViewport()
-  const isOverview = useAppStore((state) => state.activeSection === 'overview')
 
-  // On mobile the section sheet covers the lower screen; keep it unobstructed.
-  if (isMobile && !isOverview) return null
+  // Phones: the resume link lives in the title block instead (HeroHeader), off the scene
+  if (isMobile) return null
 
   return (
     <motion.a
@@ -19,7 +17,7 @@ export function DownloadCVButton() {
       animate={{ opacity: 1 }}
       transition={{ delay: 0.4, duration: 0.3 }}
       aria-label="Download resume as PDF"
-      className={`fixed z-50 group rounded-xl ${isMobile ? 'bottom-[7.5rem] left-4' : 'bottom-8 left-[88px]'}`}
+      className="fixed z-50 group rounded-xl bottom-8 left-[88px]"
     >
       <div
         className="relative flex items-center gap-2 h-12 px-4 glass-panel !rounded-xl

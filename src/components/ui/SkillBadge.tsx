@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Skill } from '../../types'
 import { useAppStore } from '../../store'
 
@@ -16,6 +16,10 @@ const categoryHover: Record<Skill['category'], string> = {
   testing: 'hover:border-cat-testing/50',
 }
 
+/** Touch screens have no hover: a skill picked in the scene scrolls its badge into view */
+const IS_TOUCH =
+  typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
+
 export function SkillBadge({ skill }: SkillBadgeProps) {
   const iconId = skill.icon
   const [iconFailed, setIconFailed] = useState(false)
@@ -24,9 +28,22 @@ export function SkillBadge({ skill }: SkillBadgeProps) {
   // Linked with the matching asteroid around the Skills planet: hovering either highlights both
   const highlighted = useAppStore((state) => state.highlightedSkill === skill.name)
   const setHighlightedSkill = useAppStore((state) => state.setHighlightedSkill)
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (!highlighted || !IS_TOUCH) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ref.current?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+  }, [highlighted])
 
   return (
     <span
+      ref={ref}
+      // Touch: tap a badge to light up its icon in the scene (tap again to clear)
+      onClick={() => {
+        if (!IS_TOUCH) return
+        setHighlightedSkill(useAppStore.getState().highlightedSkill === skill.name ? null : skill.name)
+      }}
       onMouseEnter={() => setHighlightedSkill(skill.name)}
       onMouseLeave={() => {
         if (useAppStore.getState().highlightedSkill === skill.name) setHighlightedSkill(null)

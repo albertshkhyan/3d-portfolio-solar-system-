@@ -30,6 +30,19 @@ const REFERENCE_RING = 2.0
 
 const _point = { x: 0, y: 0, z: 0 }
 
+/** Touch screens: a bigger invisible tap area around the tiny icon (px on each side) */
+const IS_TOUCH =
+  typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
+const TAP_PADDING = IS_TOUCH ? 10 : 0
+
+/** Tap/click a skill: open the Skills section if needed and highlight it there (tap again to clear) */
+function selectSkill(name: string) {
+  const state = useAppStore.getState()
+  if (state.activeSection !== 'skills') state.setActiveSection('skills')
+  const current = useAppStore.getState().highlightedSkill
+  useAppStore.getState().setHighlightedSkill(current === name && IS_TOUCH ? null : name)
+}
+
 export function Asteroid({ skill, index, total }: AsteroidProps) {
   const groupRef = useRef<Group>(null)
 
@@ -86,10 +99,24 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
         }}
       >
         <div
+          role="button"
+          tabIndex={-1}
+          aria-label={`${skill.name}: show in Skills`}
+          onClick={(event) => {
+            event.stopPropagation()
+            selectSkill(skill.name)
+          }}
+          style={{
+            padding: TAP_PADDING,
+            margin: -TAP_PADDING,
+            touchAction: 'manipulation',
+          }}
+        >
+        <div
           style={{
             width: `${size}px`,
             height: `${size}px`,
-            cursor: 'default',
+            cursor: 'pointer',
             transition: 'transform 0.2s ease, filter 0.2s ease',
             transform: hovered ? 'scale(1.25)' : 'scale(1)',
             filter: hovered ? 'drop-shadow(0 0 12px rgba(255,255,255,0.8))' : 'none',
@@ -133,6 +160,7 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
               {skill.name.charAt(0)}
             </span>
           )}
+        </div>
         </div>
       </Html>
 

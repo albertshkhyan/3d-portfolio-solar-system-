@@ -6,6 +6,8 @@ export const CONTENT_SPACING = 'space-y-4'
 
 /** Mobile sheet: top offset when collapsed (peek, planet visible above) / expanded (reading) */
 export const PANEL_TOP_COLLAPSED = '50%'
+/** Short phones (e.g. iPhone SE): the peek starts higher, so more of the section shows at once */
+export const PANEL_TOP_COLLAPSED_SHORT = '44%'
 /** Leaves room for the fixed Back button (top-8 + ~44px) on phone heights ≥ 640px */
 export const PANEL_TOP_EXPANDED = '12%'
 

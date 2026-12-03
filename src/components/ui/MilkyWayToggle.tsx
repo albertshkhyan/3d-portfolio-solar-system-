@@ -4,6 +4,7 @@ import { SolarSystemIcon } from './SolarSystemIcon'
 import { useAppStore } from '../../store'
 import { CAMERA } from '../../config/animation'
 import { startWarp } from '../../lib/warp'
+import { useViewport } from '../../hooks/useViewport'
 
 /** Top-right toggle between the solar system and the zoomed-out Milky Way view. */
 export function MilkyWayToggle() {
@@ -14,6 +15,9 @@ export function MilkyWayToggle() {
     (state) => state.activeSection === 'overview' || state.isFreeCamera
   )
   const setZoomIntent = useAppStore((state) => state.setZoomIntent)
+  // Phones (incl. sideways): icon only, so the settings button fits beside it
+  const { isMobile } = useViewport()
+  const labelClass = isMobile ? 'sr-only' : 'hidden sm:inline'
 
   if (!canControlView) return null
 
@@ -30,12 +34,12 @@ export function MilkyWayToggle() {
       {inMilkyWayRange ? (
         <>
           <Home size={16} aria-hidden />
-          <span className="hidden sm:inline">Solar system</span>
+          <span className={labelClass}>Solar system</span>
         </>
       ) : (
         <>
           <SolarSystemIcon size={18} />
-          <span className="hidden sm:inline">Milky Way</span>
+          <span className={labelClass}>Milky Way</span>
         </>
       )}
     </motion.button>
