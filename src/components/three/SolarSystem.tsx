@@ -13,6 +13,7 @@ import { CAMERA, FOG } from '../../config/animation'
 import { useViewport } from '../../hooks/useViewport'
 import { useAppStore } from '../../store'
 import { DemandRenderer } from './DemandRenderer'
+import { LabelDeclutter } from './LabelDeclutter'
 import { AdaptiveResolution } from './AdaptiveResolution'
 
 function Scene() {
@@ -45,6 +46,7 @@ function Scene() {
       <DistanceFog />
       <CameraController />
       <DemandRenderer />
+      <LabelDeclutter />
     </>
   )
 }

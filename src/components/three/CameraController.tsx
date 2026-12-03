@@ -37,6 +37,11 @@ export function CameraController() {
   const currentLookAt = useRef(OVERVIEW_TARGET.clone())
   // The camera always starts at the overview pose; a deep-linked section must still trigger a flight.
   const prevSection = useRef<SectionId>('overview')
+  /**
+   * True once the visitor has rotated/zoomed the overview themselves: from then on their view is
+   * the resting pose (the guided camera stops easing back to the preset). Reset on navigation.
+   */
+  const userDrivingRef = useRef(false)
   /** When set, camera smoothly zooms out to this distance (e.g. Milky Way view) */
   const zoomToDistanceRef = useRef<number | null>(null)
   /** When set, camera is lerping back to overview over RESET_ANIMATION_DURATION */
@@ -64,6 +69,7 @@ export function CameraController() {
       useAppStore.getState().setZoomIntent(null)
 
       if (intent === 'reset') {
+        userDrivingRef.current = false
         zoomToDistanceRef.current = null
         resetAnimationRef.current = {
           startPos: camera.position.clone(),
@@ -89,6 +95,7 @@ export function CameraController() {
     }
 
     if (prevSection.current !== currentSection) {
+      userDrivingRef.current = false
       if (currentIsOverview) {
         targetCamPos.current.copy(OVERVIEW_POSITION)
         targetLookAt.current.copy(OVERVIEW_TARGET)
@@ -177,7 +184,13 @@ export function CameraController() {
       }
     }
 
-    if (!currentIsFreeCamera) {
+    const userDriving = currentIsOverview && userDrivingRef.current && controls != null
+    if (userDriving) {
+      // OrbitControls owns the camera: adopt its pose as the target instead of pulling it back
+      targetCamPos.current.copy(camera.position)
+      targetLookAt.current.copy(controls.target)
+      currentLookAt.current.copy(controls.target)
+    } else if (!currentIsFreeCamera) {
       camera.position.lerp(targetCamPos.current, ANIMATION.LERP_FACTOR)
       currentLookAt.current.lerp(targetLookAt.current, ANIMATION.LERP_FACTOR)
       camera.lookAt(currentLookAt.current)
@@ -280,6 +293,10 @@ export function CameraController() {
       maxPolarAngle={CAMERA.MAX_POLAR_ANGLE}
       dampingFactor={CAMERA.DAMPING_FACTOR}
       enableDamping
+      onStart={() => {
+        // Fires on drag, wheel and pinch (not on programmatic updates)
+        userDrivingRef.current = true
+      }}
     />
   )
 }

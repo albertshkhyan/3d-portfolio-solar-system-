@@ -21,7 +21,6 @@ const NAV_ITEM = {
 export function MobileSectionNav() {
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
-  const isTransitioning = useAppStore((state) => state.isTransitioning)
   const [loaded, setLoaded] = useState<Record<string, boolean>>({})
   const touchStart = useRef<{ x: number; y: number; t: number } | null>(null)
 
@@ -37,7 +36,7 @@ export function MobileSectionNav() {
     (e: React.TouchEvent) => {
       const start = touchStart.current
       touchStart.current = null
-      if (!start || isTransitioning) return
+      if (!start) return
       const t = e.changedTouches[0]
       if (!t) return
       const deltaX = t.clientX - start.x
@@ -58,7 +57,7 @@ export function MobileSectionNav() {
         else setActiveSection(SECTIONS_ORDER[effectiveIndex - 1])
       }
     },
-    [activeSection, isTransitioning, setActiveSection]
+    [activeSection, setActiveSection]
   )
 
   return (
@@ -88,8 +87,7 @@ export function MobileSectionNav() {
                 <motion.button
                   key={planet.id}
                   type="button"
-                  onClick={() => !isTransitioning && setActiveSection(planet.id)}
-                  disabled={isTransitioning}
+                  onClick={() => setActiveSection(planet.id)}
                   aria-label={`Go to ${planet.label}`}
                   aria-current={isActive ? 'true' : undefined}
                   whileTap={{ scale: 0.92 }}

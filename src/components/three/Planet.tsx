@@ -1,8 +1,8 @@
 import { useRef, useState, useMemo, useEffect } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Sphere, Html, Ring } from '@react-three/drei'
-import { DoubleSide, MathUtils } from 'three'
-import type { Mesh, Group } from 'three'
+import { DoubleSide, MathUtils, Vector3 } from 'three'
+import type { Mesh, Group, Object3D, PerspectiveCamera } from 'three'
 import type { Planet as PlanetType } from '../../types'
 import { useAppStore, SECTIONS_ORDER, useCachedTexture } from '../../store'
 import { planetPositions } from '../../store/usePlanetPositions'
@@ -10,6 +10,32 @@ import { PlanetTooltip } from '../ui/PlanetTooltip'
 import { ANIMATION } from '../../config/animation'
 import { SECTION_META } from '../../data/sections'
 import { Earth } from './Earth'
+import { LABEL_OFFSET, hiddenLabels } from '../../lib/labelLayout'
+
+const _hitCenter = new Vector3()
+
+/**
+ * Planet hit areas overlap where orbits crowd together (inner planets seen from afar), and R3F
+ * delivers pointer events to every object under the pointer. Each planet only reacts if its
+ * centre is the closest one to the pointer on screen, so the planet you aim at is the one you get.
+ */
+function closestPlanetHit(event: ThreeEvent<PointerEvent | MouseEvent>): Object3D | null {
+  const aspect = (event.camera as PerspectiveCamera).aspect || 1
+  let best: Object3D | null = null
+  let bestDistance = Infinity
+  for (const { object } of event.intersections) {
+    if (!object.userData.planetHitArea) continue
+    object.getWorldPosition(_hitCenter).project(event.camera)
+    const dx = (_hitCenter.x - event.pointer.x) * aspect
+    const dy = _hitCenter.y - event.pointer.y
+    const distance = dx * dx + dy * dy
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = object
+    }
+  }
+  return best
+}
 
 /** Hide planet name labels once zoomed out this far (they'd clutter the Milky Way view) */
 const LABELS_MAX_DISTANCE = 80
@@ -25,6 +51,8 @@ interface PlanetProps {
 export function Planet({ planet, children }: PlanetProps) {
   const groupRef = useRef<Group>(null)
   const meshRef = useRef<Mesh>(null)
+  const hitRef = useRef<Mesh>(null)
+  const labelRef = useRef<HTMLSpanElement>(null)
   const [hovered, setHovered] = useState(false)
 
   const isEarth = planet.name === 'Earth'
@@ -34,7 +62,6 @@ export function Planet({ planet, children }: PlanetProps) {
 
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
-  const isTransitioning = useAppStore((state) => state.isTransitioning)
   const showLabel = useAppStore(
     (state) => state.activeSection === 'overview' && state.cameraDistance < LABELS_MAX_DISTANCE
   )
@@ -104,6 +131,16 @@ export function Planet({ planet, children }: PlanetProps) {
     scaleRef.current = MathUtils.lerp(scaleRef.current, targetScale, delta * ANIMATION.HOVER_LERP_SPEED)
     meshRef.current.scale.setScalar(scaleRef.current)
 
+    // Fade the label out while it would overlap a nearer planet's label (see LabelDeclutter)
+    const label = labelRef.current
+    if (label) {
+      const hide = hiddenLabels.has(planet.id)
+      if (label.dataset.hidden !== String(hide)) {
+        label.dataset.hidden = String(hide)
+        label.style.opacity = hide ? '0' : ''
+      }
+    }
+
     // On-demand rendering: keep drawing until the hover scale and fade have settled
     if (
       Math.abs(scaleRef.current - targetScale) > 0.001 ||
@@ -117,9 +154,11 @@ export function Planet({ planet, children }: PlanetProps) {
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => invalidate(), [hovered, invalidate])
 
-  const handleClick = () => {
-    if (isTransitioning) return
-    if (isOverview) {
+  const isAimedAt = (event: ThreeEvent<PointerEvent | MouseEvent>) =>
+    closestPlanetHit(event) === hitRef.current
+
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    if (isOverview && isAimedAt(event)) {
       setActiveSection(planet.id)
     }
   }
@@ -171,9 +210,11 @@ export function Planet({ planet, children }: PlanetProps) {
       {/* Generous invisible hit area so small planets are easy to hover/click (overview only) */}
       {isOverview && (
         <mesh
+          ref={hitRef}
+          userData={{ planetHitArea: true }}
           onClick={handleClick}
-          onPointerEnter={() => {
-            setHovered(true)
+          onPointerMove={(event) => {
+            setHovered(isAimedAt(event))
             document.body.style.cursor = 'pointer'
           }}
           onPointerLeave={() => {
@@ -188,14 +229,15 @@ export function Planet({ planet, children }: PlanetProps) {
 
       {showLabel && !hovered && (
         <Html
-          position={[0, -(planet.size + 0.55), 0]}
+          position={[0, -(planet.size + LABEL_OFFSET), 0]}
           center
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}
         >
           <span
+            ref={labelRef}
             className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none
-                       bg-black/60 border border-white/10 text-[11px] font-medium text-white/80"
+                       transition-opacity duration-200 bg-black/60 border border-white/10 text-[11px] font-medium text-white/80"
             aria-hidden="true"
           >
             <span

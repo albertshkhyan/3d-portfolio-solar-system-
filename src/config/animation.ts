@@ -1,5 +1,4 @@
 export const ANIMATION = {
-  CAMERA_TRANSITION_MS: 1500,
   /** Duration (seconds) to lerp camera back to overview when user clicks "Solar system" */
   RESET_ANIMATION_DURATION: 0.8,
   LERP_FACTOR: 0.05,

@@ -15,7 +15,6 @@ const SECTION_LABELS: Record<string, string> = {
 export function BackButton() {
   const activeSection = useAppStore((state) => state.activeSection)
   const goBack = useAppStore((state) => state.goBack)
-  const isTransitioning = useAppStore((state) => state.isTransitioning)
 
   const currentLabel = SECTION_LABELS[activeSection] || activeSection
 
@@ -28,7 +27,6 @@ export function BackButton() {
           exit={{ x: -40, opacity: 0, scale: 0.9 }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
           onClick={goBack}
-          disabled={isTransitioning}
           whileHover={{ scale: 1.05, x: -4 }}
           whileTap={{ scale: 0.95 }}
           aria-label={`Go back from ${currentLabel} to overview. Press Escape as shortcut.`}

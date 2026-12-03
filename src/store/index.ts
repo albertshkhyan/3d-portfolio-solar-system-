@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { Texture } from 'three'
 import type { SectionId } from '../types'
-import { ANIMATION } from '../config/animation'
 import { TEXTURES, PLANETS, EARTH_TEXTURES } from '../data/portfolio'
 import { getTexture, loadTexture, pruneTextureCache } from '../lib/textureCache'
 import { useTexture } from '../hooks/useTexture'
@@ -16,7 +15,6 @@ export type ZoomIntent = 'in' | 'out' | 'reset' | 'milky-way' | null
 interface UIState {
   activeSection: SectionId
   activeProject: string | null
-  isTransitioning: boolean
   isPaused: boolean
   isFreeCamera: boolean
   zoomIntent: ZoomIntent
@@ -34,7 +32,6 @@ interface UIState {
 interface UIActions {
   setActiveSection: (section: SectionId) => void
   setActiveProject: (projectId: string | null) => void
-  setTransitioning: (transitioning: boolean) => void
   togglePause: () => void
   toggleFreeCamera: () => void
   goBack: () => void
@@ -85,17 +82,6 @@ function getRequiredTextureUrls(): string[] {
 /** Every URL the app may request; anything else in the persistent cache is stale */
 const ALL_TEXTURE_URLS = new Set([...getRequiredTextureUrls(), ...Object.values(EARTH_TEXTURES)])
 
-/** Single camera-transition timer, so overlapping transitions can't unlock each other early */
-let transitionTimer: ReturnType<typeof setTimeout> | undefined
-
-function scheduleTransitionEnd(set: (partial: Partial<AppState>) => void) {
-  clearTimeout(transitionTimer)
-  transitionTimer = setTimeout(
-    () => set({ isTransitioning: false }),
-    ANIMATION.CAMERA_TRANSITION_MS
-  )
-}
-
 const prefersReducedMotion =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -108,7 +94,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   // UI State
   activeSection: 'overview',
   activeProject: null,
-  isTransitioning: false,
   isPaused: prefersReducedMotion,
   isFreeCamera: true,
   zoomIntent: null,
@@ -124,25 +109,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   error: null,
 
   // UI Actions
+  // Navigation is never locked: choosing a new section mid-flight simply retargets the camera
   setActiveSection: (section: SectionId) => {
-    const { isTransitioning } = get()
-    if (isTransitioning) return
-
     set({
-      isTransitioning: true,
       activeSection: section,
       activeProject: null,
       isFreeCamera: false,
     })
-    scheduleTransitionEnd(set)
   },
 
   setActiveProject: (projectId: string | null) => {
     set({ activeProject: projectId })
-  },
-
-  setTransitioning: (transitioning: boolean) => {
-    set({ isTransitioning: transitioning })
   },
 
   togglePause: () => {
@@ -154,20 +131,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   goBack: () => {
-    const { activeProject, isTransitioning } = get()
-    if (isTransitioning) return
-
+    const { activeProject } = get()
     if (activeProject) {
       set({ activeProject: null })
     } else {
-      set({ isTransitioning: true, activeSection: 'overview', isFreeCamera: false })
-      scheduleTransitionEnd(set)
+      set({ activeSection: 'overview', isFreeCamera: false })
     }
   },
 
   stepSection: (direction: 1 | -1) => {
-    const { activeSection, activeProject, isTransitioning, setActiveSection } = get()
-    if (isTransitioning || activeProject) return
+    const { activeSection, activeProject, setActiveSection } = get()
+    if (activeProject) return
     const index = SECTIONS_ORDER.indexOf(activeSection)
     const next =
       index === -1
@@ -182,12 +156,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { activeSection, activeProject } = get()
     if (section !== activeSection) {
       set({
-        isTransitioning: true,
         activeSection: section,
         activeProject: projectId,
         isFreeCamera: false,
       })
-      scheduleTransitionEnd(set)
     } else if (projectId !== activeProject) {
       set({ activeProject: projectId })
     }

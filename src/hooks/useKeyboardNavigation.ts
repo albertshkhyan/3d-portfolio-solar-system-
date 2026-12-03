@@ -26,7 +26,6 @@ export function useKeyboardNavigation() {
       const state = useAppStore.getState()
 
       if (event.key === 'Escape') {
-        if (state.isTransitioning) return
         event.preventDefault()
         state.goBack()
         return
@@ -48,8 +47,6 @@ export function useKeyboardNavigation() {
         state.stepSection(event.key === 'ArrowRight' ? 1 : -1)
         return
       }
-
-      if (state.isTransitioning) return
 
       const index = Number(event.key)
       if (Number.isInteger(index) && index >= 1 && index <= SECTIONS_ORDER.length) {

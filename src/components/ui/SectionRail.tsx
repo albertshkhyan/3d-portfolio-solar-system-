@@ -14,10 +14,9 @@ export function SectionRail() {
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
   const goBack = useAppStore((state) => state.goBack)
-  const isTransitioning = useAppStore((state) => state.isTransitioning)
 
   const handleSelect = (id: SectionId) => {
-    if (id === activeSection || isTransitioning) return
+    if (id === activeSection) return
     if (id === 'overview') goBack()
     else setActiveSection(id)
   }

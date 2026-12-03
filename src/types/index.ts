@@ -62,12 +62,10 @@ export interface Experience {
 export interface PortfolioState {
   activeSection: SectionId
   activeProject: string | null
-  isTransitioning: boolean
   isPaused: boolean
   isFreeCamera: boolean
   setActiveSection: (section: SectionId) => void
   setActiveProject: (projectId: string | null) => void
-  setTransitioning: (transitioning: boolean) => void
   togglePause: () => void
   toggleFreeCamera: () => void
   goBack: () => void

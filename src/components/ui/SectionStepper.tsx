@@ -6,7 +6,6 @@ import { SECTIONS_ORDER, SECTION_META } from '../../data/sections'
 export function SectionStepper({ className = '' }: { className?: string }) {
   const activeSection = useAppStore((state) => state.activeSection)
   const stepSection = useAppStore((state) => state.stepSection)
-  const isTransitioning = useAppStore((state) => state.isTransitioning)
 
   const index = SECTIONS_ORDER.indexOf(activeSection)
   if (index === -1) return null
@@ -27,7 +26,7 @@ export function SectionStepper({ className = '' }: { className?: string }) {
       <button
         type="button"
         onClick={() => stepSection(-1)}
-        disabled={!prev || isTransitioning}
+        disabled={!prev}
         aria-label={prev ? `Previous section: ${SECTION_META[prev].label}` : 'No previous section'}
         aria-keyshortcuts="ArrowLeft"
         className={buttonClass}
@@ -43,7 +42,7 @@ export function SectionStepper({ className = '' }: { className?: string }) {
       <button
         type="button"
         onClick={() => stepSection(1)}
-        disabled={!next || isTransitioning}
+        disabled={!next}
         aria-label={next ? `Next section: ${SECTION_META[next].label}` : 'No next section'}
         aria-keyshortcuts="ArrowRight"
         className={buttonClass}
