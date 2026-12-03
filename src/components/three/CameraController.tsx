@@ -8,7 +8,8 @@ import { useAppStore } from '../../store'
 import type { SectionId } from '../../types'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PLANETS } from '../../data/portfolio'
-import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
+import { ANIMATION, CAMERA, FOCUS_FRAMING, PORTRAIT } from '../../config/animation'
+import { getLayout, portraitAmount, sideSheetWidth } from '../../lib/layout'
 import { bindSceneCursor, isPointerOnTarget, setSceneCursor } from '../../lib/sceneCursor'
 import { warpSignal } from '../../lib/warp'
 import {
@@ -32,6 +33,12 @@ const UP = new Vector3(0, 1, 0)
 const SETTLE_EPSILON_SQ = 1e-6
 /** View-offset difference (px) below which panel framing counts as settled */
 const FRAMING_EPSILON_PX = 0.5
+
+/** Widen the vertical field of view so tan(fov/2) grows by `gain` over the desktop value */
+function applyFovGain(camera: PerspectiveCamera, gain: number) {
+  camera.fov = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(CAMERA.FOV / 2)) * gain))
+  camera.updateProjectionMatrix()
+}
 
 export function CameraController() {
   const controlsRef = useRef<OrbitControlsType>(null)
@@ -60,6 +67,10 @@ export function CameraController() {
   const flightRef = useRef<Flight | null>(null)
   /** Last frame's camera distance, for the warp streaks' speed */
   const prevDistRef = useRef(0)
+  /** Overview pose for this screen shape (steps back on portrait phones) */
+  const overviewPosRef = useRef(OVERVIEW_POSITION.clone())
+  /** tan(fov/2) gain over the desktop field of view (portrait phones see wider) */
+  const fovGainRef = useRef(1)
 
   const isOverview = activeSection === 'overview'
   const controlsEnabled = isOverview || isFreeCamera
@@ -72,6 +83,23 @@ export function CameraController() {
   useEffect(() => {
     setSceneCursor({ draggable: controlsEnabled })
   }, [controlsEnabled])
+
+  // Fit the screen shape: on a portrait phone, widen the view and step the overview back so all
+  // orbits fit across the narrow width
+  useEffect(() => {
+    const amount = portraitAmount(size.width / size.height, PORTRAIT.FULL_AT_ASPECT)
+    const gain = 1 + (PORTRAIT.FOV_GAIN_MAX - 1) * amount
+    fovGainRef.current = gain
+    applyFovGain(camera as PerspectiveCamera, gain)
+
+    const scale = 1 + (PORTRAIT.OVERVIEW_DISTANCE_SCALE - 1) * amount
+    overviewPosRef.current.copy(OVERVIEW_POSITION).multiplyScalar(scale)
+    // Resting in the overview (incl. the idle orbit): glide to the new distance, same direction
+    const state = useAppStore.getState()
+    if (state.activeSection === 'overview' && !userDrivingRef.current && !flightRef.current) {
+      targetCamPos.current.setLength(overviewPosRef.current.length())
+    }
+  }, [camera, size.width, size.height])
 
   /** Fly from the current pose to `toPos`, looking at `toLook` */
   const startFlight = (
@@ -117,7 +145,7 @@ export function CameraController() {
 
       if (intent === 'reset') {
         userDrivingRef.current = false
-        startFlight(OVERVIEW_POSITION, OVERVIEW_TARGET, { arc: false })
+        startFlight(overviewPosRef.current, OVERVIEW_TARGET, { arc: false })
       } else if (intent === 'milky-way') {
         // Straight back along the view direction (the warp streaks follow its speed)
         _flightTo.copy(_target).addScaledVector(_direction, CAMERA.MILKY_WAY_VIEW_DISTANCE)
@@ -139,7 +167,7 @@ export function CameraController() {
       overviewIdleRef.current = 0
       idleSpeedRef.current = 0
       if (currentIsOverview) {
-        _flightTo.copy(OVERVIEW_POSITION)
+        _flightTo.copy(overviewPosRef.current)
         _flightLook.copy(OVERVIEW_TARGET)
       } else {
         const planet = PLANETS.find((p) => p.id === currentSection)
@@ -150,8 +178,13 @@ export function CameraController() {
           // Inclined orbits put planets slightly above/below the reference plane
           const y = position?.y ?? 0
 
-          const distanceScale =
-            size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT ? FOCUS_FRAMING.MOBILE_DISTANCE_SCALE : 1
+          // Phones need more distance; a wider portrait view already shows more, so less of it
+          const layout = getLayout(size.width, size.height)
+          const distanceScale = layout.isLandscapePhone
+            ? FOCUS_FRAMING.LANDSCAPE_DISTANCE_SCALE
+            : layout.isMobile
+              ? FOCUS_FRAMING.MOBILE_DISTANCE_SCALE / fovGainRef.current
+              : 1
           const [offsetX, offsetY, offsetZ] = planet.cameraOffset.map((v) => v * distanceScale)
 
           // Orient the offset around the planet→sun direction (sun at origin) so the camera
@@ -220,17 +253,27 @@ export function CameraController() {
     // Frame the focused planet in the part of the screen the panel doesn't cover
     let framingSettled: boolean
     {
-      const isSheetLayout = size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT
+      const layout = getLayout(size.width, size.height)
+      const isBottomSheet = layout.isMobile && !layout.isLandscapePhone
       const railSpace =
         size.width >= FOCUS_FRAMING.LG_BREAKPOINT
           ? FOCUS_FRAMING.DESKTOP_RAIL_SPACE_LG
           : FOCUS_FRAMING.DESKTOP_RAIL_SPACE
-      const targetX =
-        currentIsOverview || isSheetLayout
-          ? 0
-          : Math.max(0, (FOCUS_FRAMING.DESKTOP_PANEL_SPACE - railSpace) / 2)
-      const targetY =
-        currentIsOverview || !isSheetLayout ? 0 : size.height * FOCUS_FRAMING.MOBILE_SHIFT_Y
+      let targetX = 0
+      let targetY = 0
+      if (currentIsOverview) {
+        // Portrait phone: centre the system between the title block and the planet bar
+        if (isBottomSheet && size.height > size.width) targetY = -PORTRAIT.OVERVIEW_SHIFT_PX
+      } else if (layout.isLandscapePhone) {
+        // Side sheet on the right: planet in the middle of what's left
+        targetX = sideSheetWidth(size.width) / 2
+      } else if (isBottomSheet) {
+        targetY =
+          size.height *
+          (layout.isShort ? FOCUS_FRAMING.MOBILE_SHIFT_Y_SHORT : FOCUS_FRAMING.MOBILE_SHIFT_Y)
+      } else {
+        targetX = Math.max(0, (FOCUS_FRAMING.DESKTOP_PANEL_SPACE - railSpace) / 2)
+      }
       const offset = viewOffset.current
       offset.x = MathUtils.damp(offset.x, targetX, FOCUS_FRAMING.DAMPING, delta)
       offset.y = MathUtils.damp(offset.y, targetY, FOCUS_FRAMING.DAMPING, delta)

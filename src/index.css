@@ -340,6 +340,9 @@ body {
    and the decorative planet thumbnail is hidden (the real planet is visible above the sheet). */
 .mobile-sheet [data-panel] {
   max-width: none;
+  /* The sheet scrolls; a panel's own desktop scroll box would nest a second one inside it */
+  max-height: none;
+  overflow: visible;
   background: transparent;
   border: 0;
   border-radius: 0;

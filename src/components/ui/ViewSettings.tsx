@@ -101,7 +101,8 @@ export function ViewSettings() {
   return (
     <div
       ref={rootRef}
-      className={`fixed z-50 ${isMobile ? 'bottom-[7.5rem] right-4' : 'bottom-8 left-8'}`}
+      // Phones: up in the top-right corner beside the Milky Way toggle, off the scene
+      className={`fixed z-50 ${isMobile ? 'top-8 right-[86px]' : 'bottom-8 left-8'}`}
     >
       <AnimatePresence>
         {open && (
@@ -109,13 +110,13 @@ export function ViewSettings() {
             id={panelId}
             role="dialog"
             aria-label="View settings"
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            initial={{ opacity: 0, y: isMobile ? -12 : 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.97 }}
+            exit={{ opacity: 0, y: isMobile ? -12 : 12, scale: 0.97 }}
             transition={{ type: 'spring', damping: 26, stiffness: 320 }}
-            className={`absolute bottom-[60px] w-[300px] bg-surface/[0.97] backdrop-blur-xl border border-line-strong
+            className={`absolute w-[min(300px,calc(100vw-2rem))] bg-surface/[0.97] backdrop-blur-xl border border-line-strong
                         rounded-2xl shadow-2xl shadow-black/50 overflow-hidden
-                        ${isMobile ? 'right-0 origin-bottom-right' : 'left-0 origin-bottom-left'}`}
+                        ${isMobile ? 'top-[52px] -right-[70px] origin-top-right' : 'bottom-[60px] left-0 origin-bottom-left'}`}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
               <span className="text-sm font-semibold text-ink">View</span>
@@ -189,7 +190,7 @@ export function ViewSettings() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={`View settings${isPaused ? ' (orbits paused)' : ''}`}
-        className={`relative w-12 h-12 glass-panel !rounded-xl flex items-center justify-center
+        className={`relative ${isMobile ? 'w-10 h-10' : 'w-12 h-12'} glass-panel !rounded-xl flex items-center justify-center
                     transition-colors focus-ring ${open ? 'text-ink !border-line-strong' : 'text-ink-2 hover:text-ink'}`}
       >
         <SlidersHorizontal className="w-5 h-5" aria-hidden="true" />

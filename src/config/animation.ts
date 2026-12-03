@@ -68,12 +68,14 @@ export const CAMERA = {
  * covers it. Implemented as a projection (view) offset, so camera position/aim are unchanged.
  */
 export const FOCUS_FRAMING = {
-  /** Below this canvas width the panel is a bottom sheet (matches useViewport's breakpoint) */
-  MOBILE_BREAKPOINT: 768,
   /** Mobile: camera offsets are multiplied by this (narrow portrait screens need more distance) */
   MOBILE_DISTANCE_SCALE: 1.6,
   /** Mobile: fraction of screen height to lift the planet (sheet covers the lower half) */
   MOBILE_SHIFT_Y: 0.23,
+  /** Short phones: the sheet peeks higher (PANEL_TOP_COLLAPSED_SHORT), so lift a bit more */
+  MOBILE_SHIFT_Y_SHORT: 0.26,
+  /** Sideways phones: the side sheet covers the right; offsets are scaled by this */
+  LANDSCAPE_DISTANCE_SCALE: 1.1,
   /** Desktop: horizontal space (px) taken by the right panel (max-w-lg + right margin + gap) */
   DESKTOP_PANEL_SPACE: 512 + 32 + 16,
   /** Desktop: space (px) taken by the left section rail (labels from lg, dots below) */
@@ -82,6 +84,21 @@ export const FOCUS_FRAMING = {
   LG_BREAKPOINT: 1024,
   /** Damping (1/s) for the framing animation */
   DAMPING: 4,
+} as const
+
+/**
+ * Portrait screens (phones held upright) see a narrow slice of the scene at the desktop field of
+ * view. The overview widens the view and steps back a little so every orbit fits across.
+ */
+export const PORTRAIT = {
+  /** Vertical field of view grows up to this factor (in tan(fov/2)) as the screen gets narrower */
+  FOV_GAIN_MAX: 1.45,
+  /** Overview camera steps back up to this factor at phone aspect ratios */
+  OVERVIEW_DISTANCE_SCALE: 1.6,
+  /** Aspect ratio (w/h) at or below which both reach their maximum */
+  FULL_AT_ASPECT: 0.5,
+  /** Overview on a phone: move the system down (px) into the space between the title and the bar */
+  OVERVIEW_SHIFT_PX: 96,
 } as const
 
 /** Fog tuned by camera distance: denser when zoomed in, relaxed when zoomed out toward Milky Way */

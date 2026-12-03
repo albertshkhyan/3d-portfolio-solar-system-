@@ -60,7 +60,7 @@ function closestPlanetHit(event: ThreeEvent<PointerEvent | MouseEvent>): Object3
 }
 
 /** Hide planet name labels once zoomed out this far (they'd clutter the Milky Way view) */
-const LABELS_MAX_DISTANCE = 115
+const LABELS_MAX_DISTANCE = 140
 /** A non-focused planet closer to the camera than size × factor + margin is faded out */
 const NEAR_CAMERA_SIZE_FACTOR = 6
 const NEAR_CAMERA_MARGIN = 2

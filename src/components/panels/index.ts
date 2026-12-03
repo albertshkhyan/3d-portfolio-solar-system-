@@ -10,5 +10,6 @@ export {
   panelVariantsMobile,
   SECTION_NAMES,
   PANEL_TOP_COLLAPSED,
+  PANEL_TOP_COLLAPSED_SHORT,
   PANEL_TOP_EXPANDED,
 } from './shared'

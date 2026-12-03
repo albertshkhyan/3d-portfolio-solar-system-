@@ -1,22 +1,40 @@
 import { useState, useEffect } from 'react'
+import { getLayout } from '../lib/layout'
+import type { Layout } from '../lib/layout'
 
-const MOBILE_BREAKPOINT = 768
+const read = (): Layout =>
+  typeof window === 'undefined'
+    ? { isMobile: false, isLandscapePhone: false, isShort: false }
+    : getLayout(window.innerWidth, window.innerHeight)
 
 export function useViewport() {
-  const [isMobile, setIsMobile] = useState(false)
+  const [layout, setLayout] = useState<Layout>(read)
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
-    const checkViewport = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
+    const update = () => {
+      const next = read()
+      // Keep the same object while nothing changed, so resizes don't re-render every user
+      setLayout((prev) =>
+        prev.isMobile === next.isMobile &&
+        prev.isLandscapePhone === next.isLandscapePhone &&
+        prev.isShort === next.isShort
+          ? prev
+          : next
+      )
     }
 
-    checkViewport()
+    update()
     queueMicrotask(() => setIsLoaded(true))
 
-    window.addEventListener('resize', checkViewport)
-    return () => window.removeEventListener('resize', checkViewport)
+    window.addEventListener('resize', update)
+    // Some mobile browsers report the new size only after the rotation settles
+    window.addEventListener('orientationchange', update)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('orientationchange', update)
+    }
   }, [])
 
-  return { isMobile, isLoaded }
+  return { ...layout, isLoaded }
 }
