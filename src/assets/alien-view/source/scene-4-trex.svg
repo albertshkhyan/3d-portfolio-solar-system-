@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560">
+  <!--
+    Source for ../scene-4-trex.webp: Tyrannosaurus rex, side view facing right, mid-stride, backlit
+    by the low sun on the right. Ground (soles) at y=544; the viewer places the image so they land
+    on the scene's ground line (see .alien-trex in src/index.css).
+
+    Re-export after editing (1600 px wide for high-density screens):
+      node -e "require('sharp')('src/assets/alien-view/source/scene-4-trex.svg',{density:115.2}).resize(1600).webp({quality:90,alphaQuality:95,effort:6}).toFile('src/assets/alien-view/scene-4-trex.webp')"
+  -->
+  <defs>
+    <!-- Backlit by the low sun on the right: warm rim on the edges facing it -->
+    <filter id="rim" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+      <feOffset in="SourceAlpha" dx="-3" dy="3" result="o"/>
+      <feComposite in="SourceAlpha" in2="o" operator="out" result="edge"/>
+      <feGaussianBlur in="edge" stdDeviation="1.1" result="eb"/>
+      <feFlood flood-color="#ffcf80" flood-opacity="0.9"/>
+      <feComposite in2="eb" operator="in" result="rimc"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="rimc"/></feMerge>
+    </filter>
+    <!-- Soft wide glow on the sun-facing side (subsurface / dust in the air) -->
+    <filter id="glow" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+      <feOffset in="SourceAlpha" dx="-9" dy="7" result="o"/>
+      <feComposite in="SourceAlpha" in2="o" operator="out" result="edge"/>
+      <feGaussianBlur in="edge" stdDeviation="6" result="eb"/>
+      <feComposite in="eb" in2="SourceAlpha" operator="in" result="inside"/>
+      <feFlood flood-color="#d0803f" flood-opacity="0.3"/>
+      <feComposite in2="inside" operator="in" result="g"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge>
+    </filter>
+    <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="548">
+      <stop offset="0" stop-color="#20150e"/>
+      <stop offset="0.45" stop-color="#150d09"/>
+      <stop offset="1" stop-color="#0a0605"/>
+    </linearGradient>
+    <linearGradient id="skinFar" gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="548">
+      <stop offset="0" stop-color="#110b08"/>
+      <stop offset="1" stop-color="#0a0605"/>
+    </linearGradient>
+    <radialGradient id="sheen" gradientUnits="userSpaceOnUse" cx="930" cy="150" r="430">
+      <stop offset="0" stop-color="#d48a46" stop-opacity="0.32"/>
+      <stop offset="0.5" stop-color="#a0602e" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#a0602e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sheenLeg" gradientUnits="userSpaceOnUse" cx="620" cy="260" r="200">
+      <stop offset="0" stop-color="#c47c3e" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#c47c3e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="bodyClip"><use href="#bodyShape"/></clipPath>
+    <clipPath id="thighClip"><use href="#nearLegShape"/></clipPath>
+  </defs>
+
+  <!-- Contact shadow, so the feet stand on the ground -->
+  <ellipse cx="470" cy="547" rx="230" ry="11" fill="url(#shadow)"/>
+
+  <!-- Far (left) leg: trailing, heel lifting, rolling onto the toes -->
+  <g filter="url(#rim)">
+    <path fill="url(#skinFar)" d="
+      M405,238 C455,228 515,246 528,290 C538,328 520,360 492,384
+      C478,398 462,414 446,436 C438,448 432,460 430,472
+      C428,490 436,508 446,520 C454,530 450,540 440,543
+      C426,547 408,546 398,541
+      C393,532 392,522 394,510 C397,494 401,478 404,462 C407,446 410,430 416,414
+      C404,398 392,378 388,352 C382,312 384,262 405,238 Z"/>
+    <path fill="#0c0806" d="M404,533 C434,530 452,535.8 464,539.0 L466,543 C463,545.5 448,545.5 445,543.5 C442,545.5 428,545.5 425,543.5 C422,545.5 407,545.5 404,543.5 Z"/><path fill="url(#skinFar)" d="M414,531 C449,528 474,534.2 486,538.1 L488,543 C485,545.5 466,545.5 463,543.5 C460,545.5 442,545.5 439,543.5 C436,545.5 417,545.5 414,543.5 Z"/>
+  </g>
+
+  <g><g filter="url(#rim)">
+    <!-- Body: tail held off the ground, horizontal spine, deep chest, S-curved neck -->
+    <path id="bodyShape" fill="url(#skin)" d="
+      M6,251
+      C80,242 160,229 250,216 C330,205 400,193 452,186
+      C500,179 548,179 596,186 C640,192 680,200 712,204
+      C736,206 756,200 774,188 C790,176 804,164 822,156
+      C836,150 852,146 870,145
+      L874,142 C882,138 892,138 900,142
+      C918,144 940,148 958,154 C972,158 982,164 987,172
+      C991,179 991,186 988,192
+      L960,195 L930,197 L900,201 L874,206
+      C900,206 928,205 954,205 C966,205 974,207 976,211
+      C970,220 954,228 930,232 C904,236 878,235 858,231
+      C846,236 834,244 822,252
+      C806,262 792,274 778,286
+      C768,304 754,320 734,332 C710,346 680,352 648,352
+      C612,352 580,344 556,332
+      C536,322 520,312 504,302
+      C480,288 450,278 416,274
+      C350,272 270,268 200,263 C130,258 60,256 6,255 Z"/>
+
+    <!-- Tiny two-fingered arm -->
+    <path fill="url(#skin)" d="
+      M760,296 C770,302 776,312 778,322 L780,330
+      C786,330 794,328 800,330 L808,336 L800,336 L795,334
+      L800,341 L792,340 L786,335 C780,336 774,335 770,331
+      C766,322 760,312 752,304 Z"/>
+
+    <!-- Near (right) leg: planted forward. Thigh, shin, raised ankle, long metatarsus, three toes -->
+    <path id="nearLegShape" fill="url(#skin)" d="
+      M470,236 C520,220 584,232 604,272 C620,306 612,342 594,368
+      C584,382 576,394 570,408
+      C562,428 550,446 540,462
+      C548,480 560,498 572,512 C580,522 580,534 570,540
+      C558,546 540,546 530,541
+      C520,534 514,522 510,508 C506,492 504,476 504,460
+      C500,444 494,428 486,412
+      C470,398 456,380 448,356 C436,318 440,262 470,236 Z"/>
+
+    <!-- Toes -->
+    <path fill="url(#skinFar)" d="M536,531 C570,528 594,534.2 606,538.1 L608,543 C605,545.5 587,545.5 584,543.5 C581,545.5 563,545.5 560,543.5 C557,545.5 539,545.5 536,543.5 Z"/><path fill="url(#skin)" d="M548,529 C589,526 622,532.8 634,537.2 L636,543 C633,545.5 610,545.5 607,543.5 C604,545.5 580,545.5 577,543.5 C574,545.5 551,545.5 548,543.5 Z"/><path fill="url(#skin)" d="M540,533 C565,530 578,535.8 590,539.0 L592,543 C589,545.5 578,545.5 575,543.5 C572,545.5 560,545.5 557,543.5 C554,545.5 543,545.5 540,543.5 Z"/>
+    <!-- Hallux (dewclaw) on the near foot -->
+    <path fill="url(#skin)" d="M514,500 C506,506 500,512 496,518 L492,522 L498,522 C504,516 510,512 518,508 Z"/>
+  </g></g>
+
+
+  <!-- Warm sheen from the low sun (right), fading toward the tail and belly -->
+  <g clip-path="url(#bodyClip)"><rect x="0" y="0" width="1000" height="560" fill="url(#sheen)"/></g>
+  <g clip-path="url(#thighClip)"><rect x="0" y="0" width="1000" height="560" fill="url(#sheenLeg)"/></g>
+
+  <!-- Surface detail, clipped to the body: muscle masses, skin folds, scutes -->
+  <g clip-path="url(#bodyClip)" fill="none" stroke-linecap="round">
+    <!-- Neck folds -->
+    <path d="M800,190 C808,206 812,222 814,240" stroke="#33231a" stroke-width="2" opacity="0.6"/>
+    <path d="M786,198 C792,214 796,230 796,248" stroke="#33231a" stroke-width="2" opacity="0.5"/>
+    <path d="M772,206 C776,222 778,238 776,256" stroke="#33231a" stroke-width="1.6" opacity="0.4"/>
+    <!-- Shoulder / chest mass -->
+    <path d="M700,214 C730,236 748,268 752,300" stroke="#36261b" stroke-width="2.4" opacity="0.55"/>
+    <!-- Ribcage hints -->
+    <path d="M640,212 C646,250 646,290 636,330" stroke="#2f2018" stroke-width="1.6" opacity="0.45"/>
+    <path d="M610,206 C616,246 616,288 606,326" stroke="#2f2018" stroke-width="1.6" opacity="0.4"/>
+    <path d="M670,214 C676,252 676,292 668,334" stroke="#2f2018" stroke-width="1.6" opacity="0.4"/>
+    <!-- Tail muscle line -->
+    <path d="M440,232 C340,238 220,244 60,252" stroke="#33231a" stroke-width="1.8" opacity="0.5"/>
+    <!-- Tail bands -->
+    <path d="M120,236 C124,244 124,250 122,256" stroke="#33231a" stroke-width="2" opacity="0.35"/>
+    <path d="M200,226 C205,236 205,246 202,256" stroke="#33231a" stroke-width="2" opacity="0.35"/>
+    <path d="M290,212 C296,226 296,242 292,258" stroke="#33231a" stroke-width="2" opacity="0.35"/>
+    <path d="M370,200 C376,218 376,240 372,262" stroke="#33231a" stroke-width="2" opacity="0.35"/>
+  </g>
+  <!-- Row of low scutes along the spine and tail -->
+  <g fill="#2e2017" opacity="0.9">
+    <path d="M480,183 l6,-5 l6,4 Z"/><path d="M520,180 l6,-5 l6,4 Z"/><path d="M560,181 l6,-5 l6,4 Z"/>
+    <path d="M600,186 l6,-5 l6,4 Z"/><path d="M640,192 l6,-5 l6,4 Z"/><path d="M680,199 l6,-4 l5,4 Z"/>
+    <path d="M440,188 l6,-5 l6,4 Z"/><path d="M400,194 l5,-4 l6,4 Z"/><path d="M360,201 l5,-4 l5,4 Z"/>
+    <path d="M320,207 l5,-4 l5,3 Z"/><path d="M280,213 l5,-4 l5,3 Z"/><path d="M240,219 l4,-3 l5,3 Z"/>
+    <path d="M200,224 l4,-3 l4,3 Z"/><path d="M160,230 l4,-3 l4,3 Z"/>
+  </g>
+
+  <!-- Thigh musculature on the near leg -->
+  <g clip-path="url(#thighClip)" fill="none" stroke-linecap="round">
+    <path d="M488,246 C540,236 586,256 598,292" stroke="#382719" stroke-width="2.4" opacity="0.6"/>
+    <path d="M470,300 C500,330 540,350 584,356" stroke="#33231a" stroke-width="2.2" opacity="0.55"/>
+    <path d="M508,404 C520,424 528,444 534,460" stroke="#33231a" stroke-width="1.8" opacity="0.5"/>
+    <path d="M520,474 C530,492 542,506 556,516" stroke="#33231a" stroke-width="1.6" opacity="0.5"/>
+  </g>
+
+  <!-- Head detail: jaw muscle, skull openings, brow horn, nostril, teeth, eye -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M846,170 C862,180 874,192 880,204" stroke="#36261b" stroke-width="2.2" opacity="0.7"/>
+    <path d="M892,164 C904,168 914,176 918,186" stroke="#2c1e15" stroke-width="5" opacity="0.65"/>
+    <path d="M928,162 C940,166 950,172 956,182" stroke="#2c1e15" stroke-width="3" opacity="0.5"/>
+    <path d="M864,214 C884,220 910,222 938,220" stroke="#2e1f16" stroke-width="1.6" opacity="0.6"/>
+  </g>
+  <path d="M868,148 C874,142 882,140 888,143 C884,146 878,150 872,152 Z" fill="#3a281c"/>
+  <ellipse cx="978" cy="170" rx="4" ry="2.2" fill="#070403"/>
+  <!-- Teeth: upper row and a few lower, inside the slightly open mouth -->
+  <g fill="#d9c6a4" opacity="0.85">
+    <path d="M968,194 l3,7 l3,-7.5 Z"/><path d="M955,195 l3,7.5 l3,-8 Z"/><path d="M942,196 l3,8 l3,-8.3 Z"/>
+    <path d="M929,197.5 l3,7.5 l3,-8 Z"/><path d="M916,199 l2.8,7 l2.8,-7.4 Z"/><path d="M903,200.5 l2.6,6.5 l2.6,-6.8 Z"/>
+    <path d="M960,206 l3,-6 l3,6 Z"/><path d="M946,206 l3,-6.5 l3,6.5 Z"/><path d="M932,206 l3,-6 l3,6 Z"/>
+    <path d="M918,206 l2.6,-5.5 l2.6,5.5 Z"/>
+  </g>
+  <!-- Eye: forward-facing, amber, catching the sun -->
+  <ellipse cx="884" cy="158" rx="5" ry="3.8" fill="#ffb347"/>
+  <circle cx="885" cy="158" r="2.1" fill="#1a0d05"/>
+  <circle cx="883.4" cy="156.8" r="0.9" fill="#fff4d6"/>
+
+  <!-- Sunlit tops of the toes, so the digits read separately -->
+  <g fill="none" stroke="#e0a860" stroke-width="1.4" stroke-linecap="round" opacity="0.55"><path d="M548,529 C589,526 622,532.8 634,537.2" /><path d="M540,533 C565,530 578,535.8 590,539.0" /><path d="M514,500 C506,506 500,512 496,518" /></g>
+  <!-- Hooked claws, catching the light -->
+  <g fill="#cdb488" opacity="0.8"><path d="M604,536.5 C614,535.5 621,540.5 622,544.5 C616,543 610,543.5 605,543.5 Z"/><path d="M632,535.5 C642,534.5 649,539.5 650,544.5 C644,543 638,543.5 633,543.5 Z"/><path d="M588,537.5 C598,536.5 605,541.5 606,544.5 C600,543 594,543.5 589,543.5 Z"/><path d="M462,537.5 C472,536.5 479,541.5 480,544.5 C474,543 468,543.5 463,543.5 Z"/><path d="M484,536.5 C494,535.5 501,540.5 502,544.5 C496,543 490,543.5 485,543.5 Z"/><path d="M804,333 C808,333 811,335 812,338 C809,337 806,337 803,337 Z"/><path d="M498,519 C494,520 491,522 490,525 C493,523 496,522 499,522 Z"/></g>
+</svg>
