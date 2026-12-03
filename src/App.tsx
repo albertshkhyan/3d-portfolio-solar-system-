@@ -1,4 +1,5 @@
-import { Component, type ReactNode, useEffect, useState } from 'react'
+import { Component, type ReactNode, Suspense, lazy, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useShallow } from 'zustand/react/shallow'
 import { useViewport } from './hooks/useViewport'
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation'
@@ -17,6 +18,33 @@ import { HeroHeader } from './components/ui/HeroHeader'
 import { MilkyWayToggle } from './components/ui/MilkyWayToggle'
 import { GalaxyCaption } from './components/ui/GalaxyCaption'
 import { WarpOverlay } from './components/ui/WarpOverlay'
+
+/** Loaded on first use: the binocular sequence and its art aren't needed for the main scene */
+const AlienView = lazy(() => import('./components/alien-view/AlienView'))
+
+function AlienViewLayer() {
+  const open = useAppStore((state) => state.alienViewOpen)
+  const setOpen = useAppStore((state) => state.setAlienViewOpen)
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="alien-view"
+          className="fixed inset-0 z-[90]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+        >
+          <Suspense fallback={<div className="absolute inset-0 bg-black" />}>
+            <AlienView onClose={() => setOpen(false)} />
+          </Suspense>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -128,6 +156,7 @@ function MainView() {
         <ViewSettings />
         <DownloadCVButton />
         {!isMobile && <MiniMap />}
+        <AlienViewLayer />
       </div>
     </>
   )

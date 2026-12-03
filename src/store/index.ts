@@ -26,6 +26,8 @@ interface UIState {
   highlightedProject: string | null
   /** Phones: the planet bar slides away while the visitor reads (sheet expanded or scrolling down) */
   mobileNavHidden: boolean
+  /** "Watch as an alien" viewer is open: it covers the scene, so the main canvas stops drawing */
+  alienViewOpen: boolean
 }
 
 interface UIActions {
@@ -43,6 +45,7 @@ interface UIActions {
   setHighlightedSkill: (name: string | null) => void
   setHighlightedProject: (id: string | null) => void
   setMobileNavHidden: (hidden: boolean) => void
+  setAlienViewOpen: (open: boolean) => void
 }
 
 interface TextureState {
@@ -105,6 +108,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   highlightedSkill: null,
   highlightedProject: null,
   mobileNavHidden: false,
+  alienViewOpen: false,
 
   // Texture State
   loading: false,
@@ -188,6 +192,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setMobileNavHidden: (hidden: boolean) => {
     if (get().mobileNavHidden !== hidden) set({ mobileNavHidden: hidden })
+  },
+
+  setAlienViewOpen: (open: boolean) => {
+    set({ alienViewOpen: open })
   },
 
   // Texture Actions

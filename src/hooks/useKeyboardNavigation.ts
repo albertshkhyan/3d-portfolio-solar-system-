@@ -25,6 +25,9 @@ export function useKeyboardNavigation() {
       // Read fresh state on each key press (no re-subscribing on every store change)
       const state = useAppStore.getState()
 
+      // The alien viewer is a full-screen dialog with its own keys (Esc, arrows to look around)
+      if (state.alienViewOpen) return
+
       if (event.key === 'Escape') {
         event.preventDefault()
         state.goBack()
