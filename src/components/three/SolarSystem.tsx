@@ -32,7 +32,7 @@ function Scene() {
             <Planet planet={planet}>
               {planet.id === 'projects' &&
                 PROJECTS.map((project, index) => (
-                  <Moon key={project.id} project={project} index={index} />
+                  <Moon key={project.id} project={project} index={index} total={PROJECTS.length} />
                 ))}
               {planet.id === 'skills' &&
                 SKILLS.map((skill, index) => (

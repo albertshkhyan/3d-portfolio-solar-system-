@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Mail, Github, Linkedin, Twitter, Copy, Check } from 'lucide-react'
+import { Mail, Github, Linkedin, FileText, MapPin, Copy, Check } from 'lucide-react'
 import { GlassPanel } from '../ui/GlassPanel'
 import { PlanetImage } from '../ui/PlanetImage'
-import { CONTACT_CONTENT } from '../../data/portfolio'
+import { ABOUT_CONTENT, CONTACT_CONTENT } from '../../data/portfolio'
 import { PANEL_PADDING, TITLE_SPACING, staggerContainer, fadeInUp } from './shared'
 
 const CONTACT_LINKS = [
@@ -12,7 +12,6 @@ const CONTACT_LINKS = [
     href: `mailto:${CONTACT_CONTENT.email}`,
     icon: Mail,
     value: CONTACT_CONTENT.email,
-    color: 'group-hover:text-red-400',
     label: 'Send an email',
   },
   {
@@ -20,24 +19,21 @@ const CONTACT_LINKS = [
     href: CONTACT_CONTENT.github,
     icon: Github,
     value: 'albertshkhyan',
-    color: 'group-hover:text-white',
     label: 'View GitHub profile',
   },
   {
     name: 'LinkedIn',
     href: CONTACT_CONTENT.linkedin,
     icon: Linkedin,
-    value: 'albertshkhyan',
-    color: 'group-hover:text-blue-400',
+    value: 'Albert Shkhyan',
     label: 'Connect on LinkedIn',
   },
   {
-    name: 'Twitter',
-    href: CONTACT_CONTENT.twitter,
-    icon: Twitter,
-    value: '@albertshkhyan',
-    color: 'group-hover:text-sky-400',
-    label: 'Follow on Twitter',
+    name: 'Résumé',
+    href: CONTACT_CONTENT.resumeSite,
+    icon: FileText,
+    value: 'Full résumé and project list',
+    label: 'Open the full résumé site',
   },
 ]
 
@@ -56,7 +52,7 @@ export function ContactPanel() {
             <h2 id="contact-title" className={`section-title ${TITLE_SPACING}`}>
               Get in Touch
             </h2>
-            <p className="section-subtitle">Let's build something amazing together</p>
+            <p className="section-subtitle">The best ways to reach me</p>
           </div>
         </motion.div>
 
@@ -70,19 +66,17 @@ export function ContactPanel() {
                   href={link.href}
                   // mailto opens the mail app; only web profiles open in a new tab
                   {...(isEmail ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-                  whileHover={{ scale: 1.02, x: 4 }}
-                  whileTap={{ scale: 0.98 }}
                   aria-label={link.label}
                   className={`flex items-center gap-4 p-4 glass-card glass-card-interactive group focus-ring ${isEmail ? 'pr-24' : ''}`}
                 >
                   <div
-                    className={`p-2.5 rounded-xl bg-zinc-800/50 text-zinc-500 transition-colors ${link.color}`}
+                    className="p-2.5 rounded-lg bg-white/5 text-ink-2 group-hover:text-accent transition-colors"
                   >
                     <Icon className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[15px] text-white">{link.name}</p>
-                    <p className="text-[13px] text-zinc-500 truncate">{link.value}</p>
+                    <p className="font-medium text-[15px] text-ink">{link.name}</p>
+                    <p className="text-[13px] text-ink-2 truncate">{link.value}</p>
                   </div>
                 </motion.a>
                 {isEmail && <CopyButton text={link.value} />}
@@ -90,6 +84,11 @@ export function ContactPanel() {
             )
           })}
         </nav>
+
+        <motion.p variants={fadeInUp} className="flex items-center gap-2 mt-4 text-[13px] text-ink-3">
+          <MapPin className="w-4 h-4" aria-hidden="true" />
+          <span>{ABOUT_CONTENT.location}</span>
+        </motion.p>
       </motion.section>
     </GlassPanel>
   )
@@ -120,11 +119,11 @@ function CopyButton({ text }: { text: string }) {
       onClick={handleCopy}
       aria-label={copied ? 'Email address copied' : 'Copy email address'}
       className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg
-                 bg-white/5 border border-white/10 text-[12px] font-medium text-zinc-300
-                 hover:text-white hover:bg-white/10 transition-colors focus-ring"
+                 bg-white/5 border border-white/10 text-[12px] font-medium text-ink
+                 hover:text-ink hover:bg-white/10 transition-colors focus-ring"
     >
       {copied ? (
-        <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+        <Check className="w-3.5 h-3.5 text-success" aria-hidden="true" />
       ) : (
         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
       )}

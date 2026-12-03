@@ -11,6 +11,7 @@ import { setSceneCursor } from '../../lib/sceneCursor'
 interface MoonProps {
   project: Project
   index: number
+  total: number
 }
 
 /** Moons are tiny moving targets: an invisible hit sphere this many times their size */
@@ -18,7 +19,7 @@ const HIT_AREA_SCALE = 3
 const MIN_HIT_RADIUS = 0.45
 const HIGHLIGHT_SCALE = 1.35
 
-export function Moon({ project, index }: MoonProps) {
+export function Moon({ project, index, total }: MoonProps) {
   const groupRef = useRef<Group>(null)
   const meshRef = useRef<Mesh>(null)
 
@@ -31,7 +32,7 @@ export function Moon({ project, index }: MoonProps) {
   const setHighlightedProject = useAppStore((state) => state.setHighlightedProject)
 
   const orbitSpeed = 0.3 + index * 0.1
-  const initialAngle = (index * Math.PI * 2) / 4
+  const initialAngle = (index / total) * Math.PI * 2
   const angleRef = useRef(initialAngle)
 
   const invalidate = useThree((state) => state.invalidate)

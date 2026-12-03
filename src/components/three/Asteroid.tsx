@@ -12,31 +12,13 @@ interface AsteroidProps {
   total: number
 }
 
-const skillIconMap: Record<string, string> = {
-  'React': 'react',
-  'Next.js': 'nextjs',
-  'TypeScript': 'ts',
-  'React Native': 'react',
-  'Node.js': 'nodejs',
-  'Nest.js': 'nestjs',
-  'Docker': 'docker',
-  'AWS': 'aws',
-  'PostgreSQL': 'postgres',
-  'MongoDB': 'mongodb',
-  'Redis': 'redis',
-  'GraphQL': 'graphql',
-  'Tailwind': 'tailwind',
-  'Three.js': 'threejs',
-  'Git': 'git',
-  'CI/CD': 'githubactions',
-}
-
 const categoryRings: Record<Skill['category'], number> = {
   frontend: 1.2,
-  backend: 1.6,
-  mobile: 2.0,
-  devops: 2.4,
-  database: 2.8,
+  mobile: 1.52,
+  backend: 1.84,
+  database: 2.16,
+  testing: 2.48,
+  devops: 2.8,
 }
 
 export function Asteroid({ skill, index, total }: AsteroidProps) {
@@ -54,8 +36,8 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   
   const angleRef = useRef(baseAngle)
 
-  const iconId = skillIconMap[skill.name] || 'javascript'
-  const iconUrl = `https://skillicons.dev/icons?i=${iconId}`
+  // No icon on the service → neutral initial (never a wrong logo)
+  const iconUrl = skill.icon ? `https://skillicons.dev/icons?i=${skill.icon}` : null
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
@@ -106,19 +88,40 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
             if (useAppStore.getState().highlightedSkill === skill.name) setHighlightedSkill(null)
           }}
         >
-          <img
-            src={iconUrl}
-            alt={skill.name}
-            width={size}
-            height={size}
-            style={{
-              display: 'block',
-              borderRadius: '2px',
-              width: '100%',
-              height: '100%',
-            }}
-            draggable={false}
-          />
+          {iconUrl ? (
+            <img
+              src={iconUrl}
+              alt={skill.name}
+              width={size}
+              height={size}
+              style={{
+                display: 'block',
+                borderRadius: '2px',
+                width: '100%',
+                height: '100%',
+              }}
+              draggable={false}
+            />
+          ) : (
+            <span
+              aria-label={skill.name}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100%',
+                borderRadius: '2px',
+                background: '#2a2b2f',
+                color: '#eceae4',
+                fontSize: `${Math.round(size * 0.62)}px`,
+                fontWeight: 600,
+                lineHeight: 1,
+              }}
+            >
+              {skill.name.charAt(0)}
+            </span>
+          )}
         </div>
       </Html>
 

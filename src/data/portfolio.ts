@@ -1,10 +1,15 @@
 import type { Planet, Project, Skill, Experience } from '../types'
 import { TEXTURE_URL } from './textures'
 
+/**
+ * Content mirrors the résumé site (github.com/albertshkhyan/albert-shkhyan-portfolio,
+ * src/data/resumeData.ts + projectsData.ts): update both together.
+ */
 export const DEVELOPER = {
   name: 'Albert Shkhyan',
-  title: 'Software Engineer',
-  subtitle: 'Building high-performance web and mobile applications using React, Next.js, and React Native.',
+  title: 'Senior Frontend & Mobile Engineer',
+  subtitle:
+    'I build front-end and mobile apps with React, Next.js, and React Native, and enjoy turning ideas into fast, accessible products.',
 }
 
 /**
@@ -152,160 +157,255 @@ export const PLANETS: Planet[] = [
 
 export const PROJECTS: Project[] = [
   {
-    id: 'myfits',
-    name: 'MyFits',
-    description: 'A fitness tracking application that helps users monitor their workouts, nutrition, and progress with personalized recommendations.',
-    technologies: ['React Native', 'TypeScript', 'Node.js', 'PostgreSQL', 'Redis'],
-    github: 'https://github.com/albertshkhyan/myfits',
-    demo: 'https://myfits.app',
-    orbitDistance: 1.2,
-    size: 0.15,
+    id: 'purgatory',
+    name: 'Purgatory',
+    tagline: 'Dating & matchmaking app',
+    period: '2026 – Present',
+    role: 'Senior Mobile Engineer · Shiftr',
+    description:
+      'Dating and social connection app with a matchmaker marketplace: users browse potentials across Dating and Couple Friends spaces, and professional matchmakers send curated picks for clients to approve or decline.',
+    highlights: [
+      'Built the end-to-end Matchmaker flow: requests and invitations, client shortlists, pick offers with approve/decline/cancel, matchmaker chat, reviews and client feedback.',
+      'Implemented a schema-driven filter system (sliders, pickers, locks) that renders from the API contract, plus seed scripts that generate QA fixtures for every render variant.',
+      'Shipped Stripe Identity verification, Google/Apple/Facebook sign-in, Expo push notifications with deep-link routing, and over-the-air EAS Updates.',
+      'Kept the client in sync with the backend through OpenAPI contract snapshots, 380+ Jest test suites, and a release QA checklist with recorded evidence.',
+    ],
+    technologies: ['React Native', 'Expo', 'TypeScript', 'TanStack Query', 'Zustand', 'MMKV', 'Sentry'],
+    orbitDistance: 1.1,
+    size: 0.16,
   },
   {
-    id: 'teesheet',
-    name: 'TeeSheet',
-    description: 'Golf course management and tee time booking platform with real-time availability and seamless payment integration.',
-    technologies: ['Next.js', 'TypeScript', 'Nest.js', 'PostgreSQL', 'Stripe'],
-    github: 'https://github.com/albertshkhyan/teesheet',
-    demo: 'https://teesheet.io',
-    orbitDistance: 1.6,
-    size: 0.18,
+    id: 'six-app',
+    name: 'Six App',
+    tagline: 'Local task marketplace',
+    period: '2026 – Present',
+    role: 'Senior Mobile Engineer · Shiftr',
+    description:
+      'Local task marketplace: posters publish tasks, providers send offers, and both sides chat, pay, complete and review the job, with disputes handled in-app.',
+    highlights: [
+      'Architected the app with Feature-Sliced Design and a mock-first repository layer, so screens shipped before the backend endpoints were live.',
+      'Built the full task lifecycle: multi-step task creation with validation, offers, acceptance with payment hold, completion, tips, reviews and disputes.',
+      'Integrated Stripe payments and Stripe Identity, real-time chat over Ably, and a clustered task map (react-native-maps + supercluster).',
+      'Covered the app with 540+ Jest test suites and Maestro end-to-end flows; shipped releases up to v5.0.5 on iOS and Android.',
+    ],
+    technologies: ['React Native', 'Expo', 'TypeScript', 'Stripe', 'Ably', 'React Native Maps', 'Maestro'],
+    orbitDistance: 1.4,
+    size: 0.14,
+  },
+  {
+    id: 'yeraz',
+    name: 'Yeraz',
+    tagline: 'Concierge gifting app',
+    period: '2026 – Present',
+    role: 'Senior Mobile Engineer · Shiftr',
+    description:
+      'Concierge gifting app ("Dreams, delivered"): users create gift requests for occasions, review curated gift options, pay, and coordinate delivery with the Yeraz team over chat.',
+    highlights: [
+      'Built the multi-step gift request wizard with React Hook Form + Yup and user-scoped draft persistence.',
+      'Implemented Stripe card payments with saved methods, vouchers and mixed voucher/card checkout, and delivery-zone pricing.',
+      'Delivered real-time chat over Socket.IO with attachments, Firebase Google/Apple sign-in, and deep-linked investor invite and account-restore flows.',
+      'Kept the app current with Expo SDK 55 and the Xcode 27 / iOS UIScene migration, with Jest, MSW and Maestro smoke tests.',
+    ],
+    technologies: ['React Native', 'Expo Router', 'TypeScript', 'TanStack Query', 'Stripe', 'Socket.IO'],
+    orbitDistance: 1.7,
+    size: 0.15,
   },
   {
     id: 'mementix',
     name: 'Mementix',
-    description: 'Digital memory preservation platform allowing users to create, share, and preserve meaningful moments and stories.',
-    technologies: ['React', 'TypeScript', 'AWS', 'DynamoDB', 'S3'],
-    github: 'https://github.com/albertshkhyan/mementix',
-    demo: 'https://mementix.com',
+    tagline: 'Events, tickets & raffles',
+    period: '2023 – 2024',
+    role: 'Frontend Engineer',
+    description:
+      'Events, tickets, raffles, and social features. Create/join events, ticket management & resale, in-app chat (Twilio Conversations), raffles, and affiliate ticket links.',
+    highlights: [
+      'React Native app with real-time updates and offline support.',
+      'Backend APIs for events, tickets, and user management.',
+    ],
+    technologies: ['React Native', 'TypeScript', 'NestJS', 'PostgreSQL'],
+    // The résumé site links the App Store listing and mementix.com; both returned 404 on 2026-12-03,
+    // so they're left out here until they're back.
     orbitDistance: 2.0,
     size: 0.14,
   },
   {
-    id: 'sneaker-builder',
-    name: 'Sneaker Builder',
-    description: '3D sneaker customization tool with real-time preview, allowing users to design unique footwear combinations.',
-    technologies: ['Three.js', 'React', 'WebGL', 'Node.js', 'MongoDB'],
-    github: 'https://github.com/albertshkhyan/sneaker-builder',
-    demo: 'https://sneaker-builder.dev',
-    orbitDistance: 2.4,
-    size: 0.16,
+    id: 'myfits',
+    name: 'MyFits',
+    tagline: 'Wardrobe & outfit tracking',
+    period: '2025 – 2026',
+    role: 'Frontend Engineer',
+    description:
+      'Wardrobe and outfit tracking app: manage your closet, log what you wear each day, and save items straight from shopping sites.',
+    highlights: [
+      'Built an iOS Share Extension that scrapes product details when users share a page from a store.',
+      'Integrated REST APIs and deep linking.',
+      'Managed server state with React Query and client state with Zustand.',
+    ],
+    technologies: ['React Native', 'Expo', 'TypeScript', 'React Query', 'Zustand'],
+    orbitDistance: 2.3,
+    size: 0.13,
+  },
+  {
+    id: 'unico',
+    name: 'Unico',
+    tagline: 'Custom sneaker builder',
+    period: '2020 – 2021',
+    role: 'Frontend Engineer',
+    description:
+      'Custom sneaker store with a 2D sneaker builder: customers pick materials and colors for each part of the shoe, preview it live, and order it.',
+    highlights: [
+      'Built the canvas-based sneaker configurator with Fabric.js, with real-time preview as materials and colors change.',
+      'Exported finished designs into the order flow so each order carries its custom design.',
+      'Built admin screens for managing products, orders and labels.',
+    ],
+    technologies: ['React', 'TypeScript', 'Fabric.js', 'Canvas'],
+    orbitDistance: 2.6,
+    size: 0.15,
   },
 ]
 
+/** Where the rest of the work lives (most commercial projects have no public link) */
+export const MORE_PROJECTS_LINKS = [
+  { label: 'GitHub', href: 'https://github.com/albertshkhyan' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/albert-shkhyan-a7b200199/' },
+]
+
 export const SKILLS: Skill[] = [
-  { name: 'React', category: 'frontend' },
-  { name: 'Next.js', category: 'frontend' },
-  { name: 'TypeScript', category: 'frontend' },
-  { name: 'React Native', category: 'mobile' },
-  { name: 'Node.js', category: 'backend' },
-  { name: 'Nest.js', category: 'backend' },
-  { name: 'Docker', category: 'devops' },
-  { name: 'AWS', category: 'devops' },
-  { name: 'PostgreSQL', category: 'database' },
-  { name: 'MongoDB', category: 'database' },
-  { name: 'Redis', category: 'database' },
-  { name: 'GraphQL', category: 'backend' },
-  { name: 'Tailwind', category: 'frontend' },
-  { name: 'Three.js', category: 'frontend' },
-  { name: 'Git', category: 'devops' },
-  { name: 'CI/CD', category: 'devops' },
+  { name: 'React', category: 'frontend', icon: 'react' },
+  { name: 'Next.js', category: 'frontend', icon: 'nextjs' },
+  { name: 'TypeScript', category: 'frontend', icon: 'ts' },
+  { name: 'Redux Toolkit', category: 'frontend', icon: 'redux' },
+  { name: 'TanStack Query', category: 'frontend' },
+  { name: 'Zustand', category: 'frontend' },
+  { name: 'Tailwind CSS', category: 'frontend', icon: 'tailwind' },
+  { name: 'Three.js', category: 'frontend', icon: 'threejs' },
+  { name: 'React Native', category: 'mobile', icon: 'react' },
+  { name: 'Expo / EAS', category: 'mobile' },
+  { name: 'Firebase', category: 'mobile', icon: 'firebase' },
+  { name: 'Node.js', category: 'backend', icon: 'nodejs' },
+  { name: 'NestJS', category: 'backend', icon: 'nestjs' },
+  { name: 'Express', category: 'backend', icon: 'express' },
+  { name: 'Socket.IO', category: 'backend' },
+  { name: 'Stripe', category: 'backend' },
+  { name: 'PostgreSQL', category: 'database', icon: 'postgres' },
+  { name: 'MongoDB', category: 'database', icon: 'mongodb' },
+  { name: 'TypeORM / Prisma', category: 'database', icon: 'prisma' },
+  { name: 'Jest', category: 'testing', icon: 'jest' },
+  { name: 'Vitest', category: 'testing', icon: 'vitest' },
+  { name: 'Playwright', category: 'testing' },
+  { name: 'Maestro', category: 'testing' },
+  { name: 'Docker', category: 'devops', icon: 'docker' },
+  { name: 'AWS', category: 'devops', icon: 'aws' },
+  { name: 'GitHub Actions', category: 'devops', icon: 'githubactions' },
+  { name: 'Sentry', category: 'devops', icon: 'sentry' },
+  { name: 'Git', category: 'devops', icon: 'git' },
 ]
 
 export const EXPERIENCES: Experience[] = [
   {
+    title: 'Senior Mobile Engineer',
+    company: 'Shiftr',
+    period: 'Mar 2026 – Present',
+    location: 'Yerevan, Armenia',
+    description: [
+      'Main mobile engineer on three production React Native + Expo + TypeScript apps: Purgatory (dating and matchmaking), Six App (task marketplace) and Yeraz (concierge gifting). Author of most of the code in each (850+ commits across the three).',
+      'Built complex multi-step flows (task creation, gift requests, matchmaker offers) with React Hook Form, Zod/Yup validation and persisted drafts.',
+      'Integrated Stripe payments and Stripe Identity, Firebase and Google/Apple sign-in, and real-time chat over Socket.IO and Ably.',
+      'Built API layers on TanStack Query and Axios with token refresh, caching, retries and OpenAPI contract snapshots that catch backend drift early.',
+      'Set up quality gates: 1,000+ Jest test suites, Maestro end-to-end flows, pre-push lint/typecheck/test hooks, and EAS build and OTA update pipelines.',
+    ],
+    technologies: ['React Native', 'Expo', 'TypeScript', 'TanStack Query', 'Stripe', 'Socket.IO', 'Ably', 'Jest', 'Maestro'],
+  },
+  {
     title: 'Software Engineer',
     company: 'Brainstorm Technologies',
-    period: '2021 – Present',
+    period: 'Jan 2021 – Present',
+    location: 'Yerevan, Armenia',
     description: [
-      'Lead development of React and React Native applications serving 100K+ users',
-      'Architected microservices infrastructure using Node.js, Nest.js, and PostgreSQL',
-      'Implemented CI/CD pipelines reducing deployment time by 60%',
-      'Mentored junior developers and conducted code reviews',
+      'Designing, developing, and maintaining responsive and high-performance frontend applications using modern frameworks like React, Next.js, Node.js, Nest.js.',
+      'Leading a team to architect and develop complex front-end applications integrated with backend systems using React.js, Next.js and React Native.',
+      'Developing a sophisticated mobile application, using React Native, Firebase, Twilio for streamlined ticket collection and management.',
+      'Handling APIs and data synchronization in React Native apps using RESTful APIs, and WebSockets for real-time updates.',
+      'Managing state and data flow across large-scale applications using Redux, Context API, and hooks.',
+      'Ensuring cross-browser compatibility, responsive design, and a high level of accessibility (WCAG) for all users.',
+      'Developed interactive Canvas-based applications using Three.js, Fabric.js, and SVG, including a 2D sneaker builder and a floor planner for restaurant layouts, enhancing user interactivity and customization.',
     ],
+    technologies: ['React', 'Next.js', 'React Native', 'Node.js', 'NestJS', 'Firebase', 'Twilio', 'Three.js', 'Fabric.js'],
   },
   {
-    title: 'Frontend Developer',
-    company: 'Digital Innovations',
-    period: '2019 – 2021',
+    title: 'Front-End Developer & Mentor',
+    company: 'Level Up IT Center LLC',
+    period: 'Jan 2019 – Dec 2020',
+    location: 'Yerevan, Armenia',
     description: [
-      'Built responsive web applications using React and TypeScript',
-      'Collaborated with UX team to implement pixel-perfect designs',
-      'Optimized application performance achieving 95+ Lighthouse scores',
-      'Integrated third-party APIs and payment gateways',
+      'Designed and developed responsive front-end solutions using HTML, CSS, JavaScript, and React.js.',
+      "Architected and built the company's main website, levelup.am, optimizing performance and enhancing user experience.",
+      'Led the development of interactive and user-friendly interfaces, ensuring cross-browser compatibility and high performance.',
+      'Instructed and mentored junior developers and students in web programming, covering key technologies such as HTML, CSS, JavaScript, and React.js.',
     ],
-  },
-  {
-    title: 'Junior Developer',
-    company: 'StartUp Labs',
-    period: '2018 – 2019',
-    description: [
-      'Developed features for e-commerce platform using React',
-      'Created RESTful APIs with Node.js and Express',
-      'Participated in agile development processes',
-      'Wrote unit and integration tests improving code coverage',
-    ],
+    technologies: ['React', 'JavaScript', 'HTML', 'CSS'],
   },
 ]
 
 export const ABOUT_CONTENT = {
-  bio: `I'm a passionate Software Engineer with expertise in building scalable web and mobile applications. 
-  With a strong foundation in modern JavaScript frameworks and cloud technologies, I transform complex 
-  requirements into elegant, user-centric solutions.`,
+  bio: 'Senior Frontend & Mobile Engineer with 7+ years of experience building web and mobile applications with React, Next.js and React Native, backed by Node.js and NestJS on the server side. Currently the main mobile engineer at Shiftr on three production Expo apps covering dating and matchmaking, a task marketplace, and concierge gifting. Focused on performance, maintainable UI systems, and test coverage that lets teams ship often.',
   highlights: [
-    'Full-stack development expertise',
-    'Mobile-first approach',
-    'Performance optimization specialist',
-    'Clean code advocate',
+    'Built production mobile apps used by real users: dating and matchmaking, a task marketplace, concierge gifting, events and ticketing, and booking platforms',
+    'Implemented real-time systems: live messaging and notifications with WebSockets, Socket.IO, Ably, Twilio Conversations and push',
+    'Designed scalable frontend architecture with Redux Toolkit, TanStack Query and Zustand, backed by 1,000+ automated test suites',
   ],
-  location: 'Available for remote work worldwide',
+  location: 'Yerevan, Armenia',
 }
 
+/** Engineering practice, grounded in shipped work (résumé experience and projects) */
 export const ARCHITECTURE_CONTENT = {
-  title: 'System Architecture & Engineering',
+  title: 'Architecture & Engineering',
   topics: [
     {
-      name: 'Microservices',
-      description: 'Designing loosely coupled, independently deployable services',
+      name: 'Frontend architecture',
+      description:
+        'Feature-Sliced Design and a mock-first repository layer, so screens ship before backend endpoints are live.',
     },
     {
-      name: 'Event-Driven Architecture',
-      description: 'Building reactive systems with message queues and event sourcing',
+      name: 'API layer',
+      description:
+        'TanStack Query + Axios with token refresh, caching and retries; OpenAPI contract snapshots catch backend drift early.',
     },
     {
-      name: 'API Design',
-      description: 'RESTful APIs, GraphQL schemas, and API versioning strategies',
+      name: 'Real-time systems',
+      description: 'Chat and live updates over WebSockets, Socket.IO, Ably and Twilio Conversations, plus push notifications.',
     },
     {
-      name: 'Database Design',
-      description: 'Schema optimization, indexing strategies, and data modeling',
+      name: 'Payments & identity',
+      description: 'Stripe card payments, holds, vouchers and Stripe Identity verification; Google, Apple and Facebook sign-in.',
     },
     {
-      name: 'Caching Strategies',
-      description: 'Multi-layer caching with Redis, CDN, and browser caching',
+      name: 'State management',
+      description: 'Server state with TanStack Query / RTK Query, client state with Redux Toolkit and Zustand, persisted drafts.',
     },
     {
-      name: 'Security',
-      description: 'Authentication, authorization, and secure coding practices',
+      name: 'Interactive graphics',
+      description: 'Three.js, Fabric.js, Canvas and SVG: a 2D sneaker builder, a restaurant floor planner, and this site.',
     },
   ],
 }
 
 export const DEVOPS_CONTENT = {
-  title: 'DevOps & Infrastructure',
+  title: 'Delivery & Quality',
   tools: [
-    { name: 'Docker', description: 'Containerization and multi-stage builds' },
-    { name: 'Kubernetes', description: 'Container orchestration and scaling' },
-    { name: 'AWS', description: 'EC2, ECS, Lambda, S3, RDS, CloudFront' },
-    { name: 'CI/CD', description: 'GitHub Actions, Jenkins, automated testing' },
-    { name: 'Monitoring', description: 'Prometheus, Grafana, ELK Stack' },
-    { name: 'IaC', description: 'Terraform, CloudFormation' },
+    { name: 'EAS Build & Updates', description: 'Expo build pipelines and over-the-air updates for iOS and Android' },
+    { name: 'CI/CD', description: 'GitHub Actions: lint, typecheck, tests and deploys on every push' },
+    { name: 'Testing', description: '1,000+ Jest suites, React Testing Library, MSW, Playwright and Maestro E2E' },
+    { name: 'Quality gates', description: 'Pre-push lint / typecheck / test hooks and release QA checklists' },
+    { name: 'Monitoring', description: 'Sentry error and performance monitoring in production apps' },
+    { name: 'Cloud & hosting', description: 'Docker, AWS (S3), Vercel, Netlify and GitHub Pages' },
   ],
 }
 
 export const CONTACT_CONTENT = {
-  email: 'albert.shkhyan@example.com',
+  email: 'alikshkhyan@gmail.com',
   github: 'https://github.com/albertshkhyan',
-  linkedin: 'https://linkedin.com/in/albertshkhyan',
-  twitter: 'https://twitter.com/albertshkhyan',
+  linkedin: 'https://www.linkedin.com/in/albert-shkhyan-a7b200199/',
+  /** The full résumé site (same content, print-friendly layout) */
+  resumeSite: 'https://albertshkhyan.github.io/albert-shkhyan-portfolio/',
 }
