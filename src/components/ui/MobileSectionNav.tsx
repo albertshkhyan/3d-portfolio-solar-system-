@@ -2,7 +2,8 @@ import { useState, useRef, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore, SECTIONS_ORDER } from '../../store'
 import { PLANETS } from '../../data/portfolio'
-import type { SectionId } from '../../types'
+import { SECTION_META } from '../../data/sections'
+import { textureFallbackUrl } from '../../data/textures'
 
 const SWIPE = {
   minDistance: 50,
@@ -10,16 +11,6 @@ const SWIPE = {
   maxDurationMs: 400,
 } as const
 
-const PLANET_COLORS: Record<SectionId, string> = {
-  overview: '#fbbf24',
-  about: '#9ca3af',
-  skills: '#eab308',
-  experience: '#3b82f6',
-  projects: '#ef4444',
-  architecture: '#f97316',
-  devops: '#a78bfa',
-  contact: '#6366f1',
-}
 
 const NAV_ITEM = {
   size: 44,
@@ -76,14 +67,10 @@ export function MobileSectionNav() {
       aria-label="Section navigation"
     >
       <div className="bg-zinc-950/90 backdrop-blur-xl border-t border-white/10 shadow-[0_-8px_32px_rgba(0,0,0,0.4)]">
-        <div className="px-5 pt-5 pb-4">
-          {/* Active section label */}
-          <p className="text-center text-[11px] font-medium text-zinc-500 uppercase tracking-wider mb-4 min-h-[14px]">
-            {PLANETS.find((p) => p.id === activeSection)?.label ?? 'Overview'}
-          </p>
+        <div className="px-4 pt-3 pb-2">
 
           <div
-            className="flex gap-4 justify-center overflow-x-auto overflow-y-hidden items-end scrollbar-none touch-pan-x"
+            className="flex gap-4 justify-center-safe overflow-x-auto px-1 overflow-y-hidden items-end scrollbar-none touch-pan-x"
             style={{ minHeight: NAV_ITEM.size + 28, paddingBottom: 4 }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
@@ -92,7 +79,7 @@ export function MobileSectionNav() {
           >
             {PLANETS.map((planet) => {
               const isActive = activeSection === planet.id
-              const color = PLANET_COLORS[planet.id] ?? planet.color
+              const color = SECTION_META[planet.id].color
               const textureUrl = planet.texture
               const hasImage = Boolean(textureUrl)
               const shortLabel = planet.label.split(' ')[0]
@@ -134,6 +121,11 @@ export function MobileSectionNav() {
                           onLoad={() =>
                             setLoaded((prev) => ({ ...prev, [planet.id]: true }))
                           }
+                          onError={(e) => {
+                            // Optimized file missing → original CDN image (once)
+                            const fallback = textureFallbackUrl(textureUrl!)
+                            if (fallback && e.currentTarget.src !== fallback) e.currentTarget.src = fallback
+                          }}
                         />
                         {!loaded[planet.id] && (
                           <span

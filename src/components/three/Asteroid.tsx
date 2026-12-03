@@ -42,7 +42,7 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   const groupRef = useRef<Group>(null)
   const [hovered, setHovered] = useState(false)
 
-  const { activeSection } = useAppStore()
+  const activeSection = useAppStore((state) => state.activeSection)
   const isSkillsActive = activeSection === 'skills'
 
   const orbitRadius = categoryRings[skill.category]

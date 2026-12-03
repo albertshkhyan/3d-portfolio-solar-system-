@@ -1,18 +1,20 @@
 import { Component, type ReactNode, useEffect, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useViewport } from './hooks/useViewport'
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation'
+import { useUrlSync } from './hooks/useUrlSync'
 import { useAppStore } from './store'
 import { SolarSystem } from './components/three/SolarSystem'
 import { SectionPanel } from './components/ui/SectionPanel'
 import { BackButton } from './components/ui/BackButton'
 import { MobileSectionNav } from './components/ui/MobileSectionNav'
-import { KeyboardShortcutsHint } from './components/ui/KeyboardShortcutsHint'
+import { SectionRail } from './components/ui/SectionRail'
+import { ViewSettings } from './components/ui/ViewSettings'
 import { DownloadCVButton } from './components/ui/DownloadCVButton'
 import { BackgroundGradient } from './components/ui/BackgroundGradient'
 import { MiniMap } from './components/ui/MiniMap'
-import { PlayPauseControl } from './components/ui/PlayPauseControl'
 import { HeroHeader } from './components/ui/HeroHeader'
-import { CameraDistanceDisplay } from './components/ui/CameraDistanceDisplay'
+import { MilkyWayToggle } from './components/ui/MilkyWayToggle'
 import { MilkyWayOverlay } from './components/ui/MilkyWayOverlay'
 import { CAMERA } from './config/animation'
 
@@ -52,6 +54,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryStat
     return this.props.children
   }
 }
+
+/** Longest the loading screen may block on textures (first visit on a slow connection) */
+const MAX_LOADING_SCREEN_MS = 4000
 
 interface LoadingScreenProps {
   progress?: number
@@ -113,10 +118,11 @@ function SkipToContent() {
 
 function MainView() {
   useKeyboardNavigation()
+  useUrlSync()
   const { isMobile } = useViewport()
-  const cameraDistance = useAppStore((state) => state.cameraDistance)
-  const dimCanvas =
-    cameraDistance >= CAMERA.MILKY_WAY_OVERLAY_THRESHOLD
+  const dimCanvas = useAppStore(
+    (state) => state.cameraDistance >= CAMERA.MILKY_WAY_OVERLAY_THRESHOLD
+  )
   const canvasOpacity = dimCanvas ? 0.2 : 1
 
   return (
@@ -131,7 +137,7 @@ function MainView() {
         <BackgroundGradient />
         <ErrorBoundary>
           <div
-            className="absolute inset-0 w-full h-full transition-opacity duration-500 ease-out"
+            className="absolute inset-0 w-full h-full isolate transition-opacity duration-500 ease-out"
             style={{ opacity: canvasOpacity }}
           >
             <SolarSystem />
@@ -140,13 +146,12 @@ function MainView() {
         <MilkyWayOverlay />
         <HeroHeader />
         <BackButton />
-        <CameraDistanceDisplay />
+        <MilkyWayToggle />
         <SectionPanel />
-        {isMobile && <MobileSectionNav />}
-        {!isMobile && <KeyboardShortcutsHint />}
+        {isMobile ? <MobileSectionNav /> : <SectionRail />}
+        <ViewSettings />
         <DownloadCVButton />
         {!isMobile && <MiniMap />}
-        <PlayPauseControl />
       </div>
     </>
   )
@@ -155,11 +160,20 @@ function MainView() {
 function App() {
   const { isLoaded } = useViewport()
   const [texturesReady, setTexturesReady] = useState(false)
-  const { loading, progress, preloadAll } = useAppStore()
+  const { loading, progress, preloadAll } = useAppStore(
+    useShallow((state) => ({
+      loading: state.loading,
+      progress: state.progress,
+      preloadAll: state.preloadAll,
+    }))
+  )
 
   useEffect(() => {
     if (isLoaded && !texturesReady && !loading) {
-      preloadAll().then(() => setTexturesReady(true))
+      // Show the scene once textures are ready, or after a cap on slow connections:
+      // textures are reactive, so anything still downloading appears when it arrives.
+      const cap = new Promise<void>((resolve) => setTimeout(resolve, MAX_LOADING_SCREEN_MS))
+      Promise.race([preloadAll(), cap]).then(() => setTexturesReady(true))
     }
   }, [isLoaded, texturesReady, loading, preloadAll])
 

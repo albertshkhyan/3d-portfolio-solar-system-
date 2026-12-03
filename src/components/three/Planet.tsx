@@ -8,6 +8,14 @@ import { useAppStore, SECTIONS_ORDER, useCachedTexture } from '../../store'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PlanetTooltip } from '../ui/PlanetTooltip'
 import { ANIMATION } from '../../config/animation'
+import { SECTION_META } from '../../data/sections'
+import { Earth } from './Earth'
+
+/** Hide planet name labels once zoomed out this far (they'd clutter the Milky Way view) */
+const LABELS_MAX_DISTANCE = 80
+/** A non-focused planet closer to the camera than size × factor + margin is faded out */
+const NEAR_CAMERA_SIZE_FACTOR = 6
+const NEAR_CAMERA_MARGIN = 2
 
 interface PlanetProps {
   planet: PlanetType
@@ -19,17 +27,33 @@ export function Planet({ planet, children }: PlanetProps) {
   const meshRef = useRef<Mesh>(null)
   const [hovered, setHovered] = useState(false)
 
-  const texture = useCachedTexture(planet.texture)
+  const isEarth = planet.name === 'Earth'
+  // Earth manages its own layered textures
+  const texture = useCachedTexture(isEarth ? undefined : planet.texture)
   const ringTexture = useCachedTexture(planet.ringTexture)
 
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
   const isTransitioning = useAppStore((state) => state.isTransitioning)
+  const showLabel = useAppStore(
+    (state) => state.activeSection === 'overview' && state.cameraDistance < LABELS_MAX_DISTANCE
+  )
 
   const angleRef = useRef(planet.initialAngle)
   const scaleRef = useRef(1)
+  const visibilityRef = useRef(1)
 
   const isOverview = activeSection === 'overview'
+
+  // Leaving the overview unmounts the hit area, so pointerleave never fires: reset hover state.
+  const [prevIsOverview, setPrevIsOverview] = useState(isOverview)
+  if (prevIsOverview !== isOverview) {
+    setPrevIsOverview(isOverview)
+    if (!isOverview) setHovered(false)
+  }
+  useEffect(() => {
+    if (!isOverview) document.body.style.cursor = 'default'
+  }, [isOverview])
 
   useEffect(() => {
     const x = Math.cos(planet.initialAngle) * planet.distance
@@ -37,7 +61,7 @@ export function Planet({ planet, children }: PlanetProps) {
     planetPositions.setPosition(planet.id, { angle: planet.initialAngle, x, z })
   }, [planet.id, planet.initialAngle, planet.distance])
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     if (!groupRef.current || !meshRef.current) return
 
     const state = useAppStore.getState()
@@ -58,6 +82,15 @@ export function Planet({ planet, children }: PlanetProps) {
 
     groupRef.current.position.x = x
     groupRef.current.position.z = z
+
+    // While a section is focused, fade out other planets that drift close to the camera
+    // so they never block the view of the focused planet.
+    const near = planet.size * NEAR_CAMERA_SIZE_FACTOR + NEAR_CAMERA_MARGIN
+    const blocking =
+      !isOverview && !isActive && camera.position.distanceTo(groupRef.current.position) < near
+    visibilityRef.current = MathUtils.damp(visibilityRef.current, blocking ? 0 : 1, 6, delta)
+    groupRef.current.visible = visibilityRef.current > 0.01
+    groupRef.current.scale.setScalar(Math.max(visibilityRef.current, 0.001))
 
     planetPositions.setPosition(planet.id, { angle: angleRef.current, x, z })
 
@@ -106,28 +139,59 @@ export function Planet({ planet, children }: PlanetProps) {
 
   return (
     <group ref={groupRef}>
-      <Sphere
-        ref={meshRef}
-        args={[planet.size, 64, 64]}
-        onClick={handleClick}
-        onPointerEnter={() => {
-          setHovered(true)
-          document.body.style.cursor = isOverview ? 'pointer' : 'default'
-        }}
-        onPointerLeave={() => {
-          setHovered(false)
-          document.body.style.cursor = 'default'
-        }}
-      >
-        <meshBasicMaterial
-          key={texture ? 'textured' : 'color'}
-          map={texture}
-          color={texture ? undefined : planet.color}
-          toneMapped={false}
-        />
+      <Sphere ref={meshRef} args={[planet.size, 64, 64]}>
+        {isEarth ? (
+          <Earth radius={planet.size} fallbackColor={planet.color} />
+        ) : (
+          <meshLambertMaterial
+            key={texture ? 'textured' : 'color'}
+            map={texture}
+            color={texture ? undefined : planet.color}
+            toneMapped={false}
+          />
+        )}
       </Sphere>
 
       {ringComponent}
+
+      {/* Generous invisible hit area so small planets are easy to hover/click (overview only) */}
+      {isOverview && (
+        <mesh
+          onClick={handleClick}
+          onPointerEnter={() => {
+            setHovered(true)
+            document.body.style.cursor = 'pointer'
+          }}
+          onPointerLeave={() => {
+            setHovered(false)
+            document.body.style.cursor = 'default'
+          }}
+        >
+          <sphereGeometry args={[Math.max(planet.size * 1.6, 0.9), 16, 16]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
+
+      {showLabel && !hovered && (
+        <Html
+          position={[0, -(planet.size + 0.55), 0]}
+          center
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <span
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none
+                       bg-black/40 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-white/80"
+            aria-hidden="true"
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ background: SECTION_META[planet.id].color }}
+            />
+            {SECTION_META[planet.id].label}
+          </span>
+        </Html>
+      )}
 
       {hovered && isOverview && (
         <Html

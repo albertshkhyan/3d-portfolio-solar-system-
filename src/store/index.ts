@@ -1,9 +1,11 @@
 import { create } from 'zustand'
 import type { Texture } from 'three'
-import { TextureLoader, SRGBColorSpace } from 'three'
 import type { SectionId } from '../types'
 import { ANIMATION } from '../config/animation'
-import { TEXTURES, PLANETS } from '../data/portfolio'
+import { TEXTURES, PLANETS, EARTH_TEXTURES } from '../data/portfolio'
+import { getTexture, loadTexture, pruneTextureCache } from '../lib/textureCache'
+import { useTexture } from '../hooks/useTexture'
+import { SECTIONS_ORDER } from '../data/sections'
 
 // ============================================================================
 // Types
@@ -36,6 +38,10 @@ interface UIActions {
   togglePause: () => void
   toggleFreeCamera: () => void
   goBack: () => void
+  /** Move to the next (1) or previous (-1) section in SECTIONS_ORDER */
+  stepSection: (direction: 1 | -1) => void
+  /** Apply section/project from the URL; bypasses the transition lock (browser back/forward) */
+  syncFromUrl: (section: SectionId, projectId: string | null) => void
   setZoomIntent: (intent: ZoomIntent) => void
   setCameraDistance: (distance: number) => void
   setCameraSpherical: (azimuth: number, polar: number) => void
@@ -60,25 +66,15 @@ export interface AppState extends UIState, UIActions, TextureState, TextureActio
 // Constants
 // ============================================================================
 
-export const SECTIONS_ORDER: SectionId[] = [
-  'about',
-  'skills',
-  'experience',
-  'projects',
-  'architecture',
-  'devops',
-  'contact',
-]
+export { SECTIONS_ORDER }
 
 // ============================================================================
-// Texture Cache (external to avoid re-renders)
+// Textures (cache lives in lib/textureCache)
 // ============================================================================
 
-const textureCache = new Map<string, Texture>()
-let hasLoggedTextureWarning = false
-
-function getAllTextureUrls(): string[] {
-  const urls: string[] = [TEXTURES.sun, TEXTURES.moon, TEXTURES.stars]
+/** Textures the first frame needs; everything else (e.g. Earth's extra layers) loads lazily */
+function getRequiredTextureUrls(): string[] {
+  const urls: string[] = [TEXTURES.sun, TEXTURES.moon]
   PLANETS.forEach((planet) => {
     if (planet.texture) urls.push(planet.texture)
     if (planet.ringTexture) urls.push(planet.ringTexture)
@@ -86,35 +82,23 @@ function getAllTextureUrls(): string[] {
   return [...new Set(urls)]
 }
 
-function loadTexture(url: string): Promise<Texture> {
-  if (textureCache.has(url)) {
-    return Promise.resolve(textureCache.get(url)!)
-  }
+/** Every URL the app may request; anything else in the persistent cache is stale */
+const ALL_TEXTURE_URLS = new Set([...getRequiredTextureUrls(), ...Object.values(EARTH_TEXTURES)])
 
-  return new Promise((resolve, reject) => {
-    const loader = new TextureLoader()
-    loader.setCrossOrigin('anonymous')
-    loader.load(
-      url,
-      (texture) => {
-        texture.colorSpace = SRGBColorSpace
-        texture.needsUpdate = true
-        textureCache.set(url, texture)
-        resolve(texture)
-      },
-      undefined,
-      () => {
-        if (!hasLoggedTextureWarning) {
-          hasLoggedTextureWarning = true
-          console.warn(
-            '[TextureCache] Some textures could not be loaded (CDN or network). Using fallback colors.'
-          )
-        }
-        reject(new Error(`Failed to load: ${url}`))
-      }
-    )
-  })
+/** Single camera-transition timer, so overlapping transitions can't unlock each other early */
+let transitionTimer: ReturnType<typeof setTimeout> | undefined
+
+function scheduleTransitionEnd(set: (partial: Partial<AppState>) => void) {
+  clearTimeout(transitionTimer)
+  transitionTimer = setTimeout(
+    () => set({ isTransitioning: false }),
+    ANIMATION.CAMERA_TRANSITION_MS
+  )
 }
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // ============================================================================
 // Store
@@ -125,7 +109,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeSection: 'overview',
   activeProject: null,
   isTransitioning: false,
-  isPaused: false,
+  isPaused: prefersReducedMotion,
   isFreeCamera: true,
   zoomIntent: null,
   cameraDistance: 0,
@@ -150,7 +134,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeProject: null,
       isFreeCamera: false,
     })
-    setTimeout(() => set({ isTransitioning: false }), ANIMATION.CAMERA_TRANSITION_MS)
+    scheduleTransitionEnd(set)
   },
 
   setActiveProject: (projectId: string | null) => {
@@ -177,7 +161,35 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ activeProject: null })
     } else {
       set({ isTransitioning: true, activeSection: 'overview', isFreeCamera: false })
-      setTimeout(() => set({ isTransitioning: false }), ANIMATION.CAMERA_TRANSITION_MS)
+      scheduleTransitionEnd(set)
+    }
+  },
+
+  stepSection: (direction: 1 | -1) => {
+    const { activeSection, activeProject, isTransitioning, setActiveSection } = get()
+    if (isTransitioning || activeProject) return
+    const index = SECTIONS_ORDER.indexOf(activeSection)
+    const next =
+      index === -1
+        ? direction === 1
+          ? SECTIONS_ORDER[0]
+          : undefined
+        : SECTIONS_ORDER[index + direction]
+    if (next) setActiveSection(next)
+  },
+
+  syncFromUrl: (section: SectionId, projectId: string | null) => {
+    const { activeSection, activeProject } = get()
+    if (section !== activeSection) {
+      set({
+        isTransitioning: true,
+        activeSection: section,
+        activeProject: projectId,
+        isFreeCamera: false,
+      })
+      scheduleTransitionEnd(set)
+    } else if (projectId !== activeProject) {
+      set({ activeProject: projectId })
     }
   },
 
@@ -202,12 +214,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   // Texture Actions
-  getTexture: (url: string) => {
-    return textureCache.get(url) ?? null
-  },
+  getTexture: (url: string) => getTexture(url),
 
   preloadAll: async () => {
-    const urls = getAllTextureUrls()
+    const urls = getRequiredTextureUrls()
     const total = urls.length
     let loaded = 0
 
@@ -219,7 +229,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         loaded++
         set({ progress: loaded / total })
       } catch {
-        console.warn(`[TextureCache] Skipping failed texture: ${url}`)
+        console.warn(`[textures] Skipping failed texture (fallback color used): ${url}`)
         loaded++
         set({ progress: loaded / total })
       }
@@ -227,6 +237,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     await Promise.all(loadPromises)
     set({ loading: false })
+    void pruneTextureCache(ALL_TEXTURE_URLS)
   },
 }))
 
@@ -234,10 +245,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 // Hooks (for backward compatibility and convenience)
 // ============================================================================
 
+/** Reactive access to a cached color texture (loads it if it isn't cached yet) */
 export function useCachedTexture(url: string | undefined): Texture | null {
-  const getTexture = useAppStore((state) => state.getTexture)
-  if (!url) return null
-  return getTexture(url)
+  return useTexture(url)
 }
 
 // Re-export for backward compatibility

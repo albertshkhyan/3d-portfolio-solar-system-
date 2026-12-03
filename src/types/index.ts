@@ -23,6 +23,12 @@ export interface Planet {
   initialAngle: number
   hasRings?: boolean
   cameraOffset: Vector3Tuple
+  /**
+   * Angle (radians) between the planet→sun direction and the focus camera; the camera offset is
+   * oriented around the sun so it frames the lit hemisphere. Small = mostly day side.
+   * Defaults to CAMERA.DEFAULT_SUN_VIEW_ANGLE.
+   */
+  cameraSunAngle?: number
   texture?: string
   ringTexture?: string
 }

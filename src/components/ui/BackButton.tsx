@@ -13,7 +13,9 @@ const SECTION_LABELS: Record<string, string> = {
 }
 
 export function BackButton() {
-  const { activeSection, goBack, isTransitioning } = useAppStore()
+  const activeSection = useAppStore((state) => state.activeSection)
+  const goBack = useAppStore((state) => state.goBack)
+  const isTransitioning = useAppStore((state) => state.isTransitioning)
 
   const currentLabel = SECTION_LABELS[activeSection] || activeSection
 
@@ -39,19 +41,10 @@ export function BackButton() {
                      disabled:opacity-50 disabled:cursor-not-allowed
                      focus-ring group"
         >
-          <motion.div
-            className="relative"
-            animate={{ x: [0, -3, 0] }}
-            transition={{ 
-              repeat: Infinity, 
-              duration: 1.5, 
-              ease: 'easeInOut',
-              repeatDelay: 0.5
-            }}
+          <ArrowLeft
+            className="w-4 h-4 transition-transform group-hover:-translate-x-0.5"
             aria-hidden="true"
-          >
-            <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-          </motion.div>
+          />
           <span>Back</span>
         </motion.button>
       )}

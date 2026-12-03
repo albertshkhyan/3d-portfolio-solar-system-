@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useAppStore } from '../../store'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 import type { SectionId } from '../../types'
 
 const SECTION_THEMES: Record<SectionId, {
@@ -43,6 +44,7 @@ const SECTION_THEMES: Record<SectionId, {
 export function BackgroundGradient() {
   const activeSection = useAppStore((state) => state.activeSection)
   const theme = SECTION_THEMES[activeSection]
+  const reducedMotion = useReducedMotion()
 
   return (
     <>
@@ -80,9 +82,9 @@ export function BackgroundGradient() {
 
       {/* Subtle animated particles/dust effect */}
       <motion.div
-        animate={{ 
-          backgroundPosition: ['0% 0%', '100% 100%'],
-        }}
+        animate={
+          reducedMotion ? undefined : { backgroundPosition: ['0% 0%', '100% 100%'] }
+        }
         transition={{ 
           duration: 60, 
           repeat: Infinity, 

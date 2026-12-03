@@ -70,6 +70,7 @@ export function PlanetImage({ sectionId, size = 'md', className = '' }: PlanetIm
 
   return (
     <motion.div
+      data-planet-image
       initial={{ opacity: 0, scale: 0.8, rotate: -10 }}
       animate={{ opacity: 1, scale: 1, rotate: 0 }}
       transition={{ type: 'spring', damping: 20, stiffness: 200, delay: 0.1 }}

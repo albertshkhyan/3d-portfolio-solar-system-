@@ -4,9 +4,10 @@ export const PANEL_PADDING = 'px-7 py-6'
 export const TITLE_SPACING = 'mb-1'
 export const CONTENT_SPACING = 'space-y-4'
 
-/** Mobile sheet: top offset when collapsed / expanded */
-export const PANEL_TOP_COLLAPSED = '15%'
-export const PANEL_TOP_EXPANDED = '0%'
+/** Mobile sheet: top offset when collapsed (peek, planet visible above) / expanded (reading) */
+export const PANEL_TOP_COLLAPSED = '50%'
+/** Leaves room for the fixed Back button (top-8 + ~44px) on phone heights ≥ 640px */
+export const PANEL_TOP_EXPANDED = '12%'
 
 export const staggerContainer: Variants = {
   hidden: { opacity: 0 },

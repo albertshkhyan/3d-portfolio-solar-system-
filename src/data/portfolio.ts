@@ -1,4 +1,5 @@
 import type { Planet, Project, Skill, Experience } from '../types'
+import { TEXTURE_URL } from './textures'
 
 export const DEVELOPER = {
   name: 'Albert Shkhyan',
@@ -7,26 +8,40 @@ export const DEVELOPER = {
 }
 
 /**
- * Planet textures from public CDN (jsDelivr + Artastra). CORS-enabled; no self-hosting required.
- * Fallback: set TEXTURES_BASE to '/textures/' and add files to public/textures/ for offline/self-host.
+ * Texture URLs come from src/data/textures.ts: build-time optimized WebP files (generated from
+ * version-pinned jsDelivr originals, nothing committed to git), with the CDN original as fallback.
+ * Both are persisted client-side by src/lib/textureCache.ts, so each downloads once per browser.
  */
-const TEXTURES_BASE = 'https://cdn.jsdelivr.net/npm/artastra@1.0.8/textures/'
-
 export const TEXTURES = {
-  sun: `${TEXTURES_BASE}sun.jpg`,
-  mercury: `${TEXTURES_BASE}2k_mercury.jpg`,
-  venus: `${TEXTURES_BASE}4k_venus_atmosphere.jpg`,
-  earth: `${TEXTURES_BASE}earth.jpg`,
-  earthClouds: `${TEXTURES_BASE}8k_earth_clouds.jpg`,
-  mars: `${TEXTURES_BASE}mars.jpg`,
-  jupiter: `${TEXTURES_BASE}jupiter.jpg`,
-  saturn: `${TEXTURES_BASE}8k_saturn.jpg`,
-  saturnRing: `${TEXTURES_BASE}saturn_rings_black2.png`,
-  neptune: `${TEXTURES_BASE}2k_neptune.jpg`,
-  moon: `${TEXTURES_BASE}moon.jpg`,
-  /** Not in Artastra; preload uses sun as placeholder so loader doesn't block (starfield uses procedural Stars). */
-  stars: `${TEXTURES_BASE}sun.jpg`,
+  sun: TEXTURE_URL.sun,
+  mercury: TEXTURE_URL.mercury,
+  venus: TEXTURE_URL.venus,
+  earth: TEXTURE_URL.earthDay,
+  mars: TEXTURE_URL.mars,
+  jupiter: TEXTURE_URL.jupiter,
+  saturn: TEXTURE_URL.saturn,
+  saturnRing: TEXTURE_URL.saturnRing,
+  neptune: TEXTURE_URL.neptune,
+  moon: TEXTURE_URL.moon,
 }
+
+/**
+ * Extra Earth layers (NASA-derived imagery). Loaded in the background after the scene appears,
+ * so they never delay the loading screen. Data maps (normal/specular/clouds) are linear.
+ */
+export const EARTH_TEXTURES = {
+  day: TEXTURE_URL.earthDay,
+  /** City lights */
+  night: TEXTURE_URL.earthNight,
+  /** Tangent-space normal map */
+  normal: TEXTURE_URL.earthNormal,
+  /** Ocean mask (white = water) for sun glint */
+  specular: TEXTURE_URL.earthSpecular,
+  /** Cloud coverage 2K (~0.4 MB): used until/unless the HD layer is loaded */
+  clouds: TEXTURE_URL.earthClouds,
+  /** Cloud coverage 4K (~1.3 MB): desktop only, fetched when the Earth section is opened */
+  cloudsHD: TEXTURE_URL.earthCloudsHD,
+} as const
 
 export const PLANETS: Planet[] = [
   {
@@ -67,7 +82,10 @@ export const PLANETS: Planet[] = [
     orbitSpeed: 0.25,
     rotationSpeed: 0.012,
     initialAngle: Math.PI / 2,
-    cameraOffset: [3, 1.5, 3],
+    cameraOffset: [2.0, 0.9, 2.0],
+    /** ~70° from the sun: mostly day side, with the terminator and city lights on one limb.
+     *  Also keeps the camera outside Venus's orbit. */
+    cameraSunAngle: 1.2,
     texture: TEXTURES.earth,
   },
   {

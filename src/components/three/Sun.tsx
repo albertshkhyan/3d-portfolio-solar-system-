@@ -6,6 +6,11 @@ import { AdditiveBlending } from 'three'
 import { TEXTURES } from '../../data/portfolio'
 import { useCachedTexture } from '../../store'
 
+/** Lit-side brightness relative to the texture's albedo */
+const SUNLIGHT_STRENGTH = 1.15
+/** Night-side brightness relative to albedo */
+const NIGHT_SIDE_FILL = 0.12
+
 export function Sun() {
   const meshRef = useRef<Mesh>(null)
   const glowRef1 = useRef<Mesh>(null)
@@ -56,21 +61,12 @@ export function Sun() {
         />
       </Sphere>
 
-      <pointLight
-        position={[0, 0, 0]}
-        intensity={3}
-        color="#fff5e6"
-        distance={100}
-        decay={2}
-      />
-
-      <pointLight
-        position={[0, 0, 0]}
-        intensity={1.5}
-        color="#ff8c00"
-        distance={50}
-        decay={1}
-      />
+      {/* Sunlight for the planets. No distance falloff: orbits here aren't to scale, and
+          physical falloff would leave the outer planets black. Lambert BRDF divides by π,
+          so π ≈ full albedo on the lit side. */}
+      <pointLight position={[0, 0, 0]} intensity={Math.PI * SUNLIGHT_STRENGTH} color="#fff4e6" decay={0} />
+      {/* Faint fill so night sides stay readable (and planets findable from the overview) */}
+      <ambientLight intensity={Math.PI * NIGHT_SIDE_FILL} color="#b8c4ff" />
     </group>
   )
 }

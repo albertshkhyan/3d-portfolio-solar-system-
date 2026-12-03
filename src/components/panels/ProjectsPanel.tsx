@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { GlassPanel } from '../ui/GlassPanel'
 import { PlanetImage } from '../ui/PlanetImage'
@@ -41,7 +42,7 @@ export function ProjectsPanel() {
                 whileTap={{ scale: 0.99 }}
                 aria-label={`View details for ${project.name}`}
                 aria-haspopup="dialog"
-                className="w-full text-left p-4 glass-card group focus-ring"
+                className="w-full text-left p-4 glass-card glass-card-interactive group focus-ring"
               >
                 <h3 className="card-title text-white group-hover:text-purple-300 transition-colors mb-1">
                   {project.name}
@@ -55,11 +56,15 @@ export function ProjectsPanel() {
         </motion.section>
       </GlassPanel>
 
-      <AnimatePresence>
-        {selectedProject && (
-          <ProjectCard project={selectedProject} onClose={() => setActiveProject(null)} />
-        )}
-      </AnimatePresence>
+      {/* Portal: the panel is transformed, which would otherwise trap `position: fixed` inside it */}
+      {createPortal(
+        <AnimatePresence>
+          {selectedProject && (
+            <ProjectCard project={selectedProject} onClose={() => setActiveProject(null)} />
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </>
   )
 }

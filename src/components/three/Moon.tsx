@@ -18,7 +18,8 @@ export function Moon({ project, index }: MoonProps) {
 
   const texture = useCachedTexture(TEXTURES.moon)
 
-  const { activeSection, setActiveProject } = useAppStore()
+  const activeSection = useAppStore((state) => state.activeSection)
+  const setActiveProject = useAppStore((state) => state.setActiveProject)
 
   const orbitSpeed = 0.3 + index * 0.1
   const initialAngle = (index * Math.PI * 2) / 4
@@ -64,7 +65,7 @@ export function Moon({ project, index }: MoonProps) {
           document.body.style.cursor = 'default'
         }}
       >
-        <meshBasicMaterial
+        <meshLambertMaterial
           key={texture ? 'textured' : 'color'}
           map={texture}
           color={texture ? undefined : '#b0b0b0'}

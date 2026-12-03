@@ -2,28 +2,37 @@ import { useRef } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib'
-import { Vector3 } from 'three'
+import { MathUtils, Vector3 } from 'three'
+import type { PerspectiveCamera } from 'three'
 import { useAppStore } from '../../store'
+import type { SectionId } from '../../types'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PLANETS } from '../../data/portfolio'
-import { ANIMATION, CAMERA } from '../../config/animation'
+import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
 
 const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
 const OVERVIEW_TARGET = new Vector3(...CAMERA.OVERVIEW_TARGET)
 const _direction = new Vector3()
 const _target = new Vector3()
 const _sunPos = new Vector3(0, 0, 0)
+/** Minimum change (radians) before camera angles are written to the store */
+const SPHERICAL_EPSILON = 0.001
+/** Minimum change (screen %) before the sun overlay position is written to the store */
+const SUN_POSITION_EPSILON = 0.05
 
 export function CameraController() {
   const controlsRef = useRef<OrbitControlsType>(null)
-  const { camera } = useThree()
+  const { camera, size } = useThree()
+  /** Current projection offset (px) used to keep the focused planet clear of the panel */
+  const viewOffset = useRef({ x: 0, y: 0 })
   const activeSection = useAppStore((state) => state.activeSection)
   const isFreeCamera = useAppStore((state) => state.isFreeCamera)
   
   const targetCamPos = useRef(OVERVIEW_POSITION.clone())
   const targetLookAt = useRef(OVERVIEW_TARGET.clone())
   const currentLookAt = useRef(OVERVIEW_TARGET.clone())
-  const prevSection = useRef(activeSection)
+  // The camera always starts at the overview pose; a deep-linked section must still trigger a flight.
+  const prevSection = useRef<SectionId>('overview')
   /** When set, camera smoothly zooms out to this distance (e.g. Milky Way view) */
   const zoomToDistanceRef = useRef<number | null>(null)
   /** When set, camera is lerping back to overview over RESET_ANIMATION_DURATION */
@@ -85,9 +94,20 @@ export function CameraController() {
           const x = position?.x ?? Math.cos(planet.initialAngle) * planet.distance
           const z = position?.z ?? Math.sin(planet.initialAngle) * planet.distance
           
-          const [offsetX, offsetY, offsetZ] = planet.cameraOffset
-          
-          targetCamPos.current.set(x + offsetX, offsetY, z + offsetZ)
+          const distanceScale =
+            size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT ? FOCUS_FRAMING.MOBILE_DISTANCE_SCALE : 1
+          const [offsetX, offsetY, offsetZ] = planet.cameraOffset.map((v) => v * distanceScale)
+
+          // Orient the offset around the planet→sun direction (sun at origin) so the camera
+          // always frames the sunlit hemisphere with the terminator on one limb.
+          const sunAngle = planet.cameraSunAngle ?? CAMERA.DEFAULT_SUN_VIEW_ANGLE
+          const horizontal = Math.hypot(offsetX, offsetZ)
+          const angle = Math.atan2(-z, -x) + sunAngle
+          targetCamPos.current.set(
+            x + Math.cos(angle) * horizontal,
+            offsetY,
+            z + Math.sin(angle) * horizontal
+          )
           targetLookAt.current.set(x, 0, z)
         }
       }
@@ -162,26 +182,71 @@ export function CameraController() {
       controls.target.copy(currentLookAt.current)
       controls.update()
     }
+    // Frame the focused planet in the part of the screen the panel doesn't cover
+    {
+      const isSheetLayout = size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT
+      const railSpace =
+        size.width >= FOCUS_FRAMING.LG_BREAKPOINT
+          ? FOCUS_FRAMING.DESKTOP_RAIL_SPACE_LG
+          : FOCUS_FRAMING.DESKTOP_RAIL_SPACE
+      const targetX =
+        currentIsOverview || isSheetLayout
+          ? 0
+          : Math.max(0, (FOCUS_FRAMING.DESKTOP_PANEL_SPACE - railSpace) / 2)
+      const targetY =
+        currentIsOverview || !isSheetLayout ? 0 : size.height * FOCUS_FRAMING.MOBILE_SHIFT_Y
+      const offset = viewOffset.current
+      offset.x = MathUtils.damp(offset.x, targetX, FOCUS_FRAMING.DAMPING, delta)
+      offset.y = MathUtils.damp(offset.y, targetY, FOCUS_FRAMING.DAMPING, delta)
+      const perspective = camera as PerspectiveCamera
+      if (Math.abs(offset.x) < 0.5 && Math.abs(offset.y) < 0.5) {
+        if (perspective.view?.enabled) perspective.clearViewOffset()
+      } else {
+        // Positive x/y moves the visible window right/down, so the scene appears shifted left/up
+        perspective.setViewOffset(size.width, size.height, offset.x, offset.y, size.width, size.height)
+      }
+    }
+
+    // Publish camera state to the store only when it actually changes, so React
+    // subscribers don't re-render every frame.
+    const store = useAppStore.getState()
     const targetPoint = controlsRef.current?.target ?? currentLookAt.current
     const dist = camera.position.distanceTo(targetPoint)
-    useAppStore.getState().setCameraDistance(Math.round(dist * 10) / 10)
+    const roundedDist = Math.round(dist * 10) / 10
+    if (roundedDist !== store.cameraDistance) {
+      store.setCameraDistance(roundedDist)
+    }
+
+    // Spherical angles and sun projection only feed the Milky Way overlay,
+    // which is invisible below its threshold.
+    if (dist < CAMERA.MILKY_WAY_OVERLAY_THRESHOLD) return
+
     _target.copy(targetPoint)
     _direction.copy(camera.position).sub(_target)
     if (dist > 1e-6) {
       const azimuth = Math.atan2(_direction.x, _direction.z)
       const polar = Math.acos(Math.max(-1, Math.min(1, _direction.y / dist)))
-      useAppStore.getState().setCameraSpherical(azimuth, polar)
+      if (
+        Math.abs(azimuth - store.cameraAzimuth) > SPHERICAL_EPSILON ||
+        Math.abs(polar - store.cameraPolar) > SPHERICAL_EPSILON
+      ) {
+        store.setCameraSpherical(azimuth, polar)
+      }
     }
 
     _sunPos.set(0, 0, 0)
     _sunPos.project(camera)
     const xPercent = ((_sunPos.x + 1) / 2) * 100
     const yPercent = (1 - _sunPos.y) / 2 * 100
-    useAppStore.getState().setSunOverlayPosition({
-      x: xPercent,
-      y: yPercent,
-      visible: _sunPos.z <= 1,
-    })
+    const visible = _sunPos.z <= 1
+    const prevSun = store.sunOverlayPosition
+    if (
+      visible !== prevSun.visible ||
+      Math.abs(xPercent - prevSun.x) > SUN_POSITION_EPSILON ||
+      Math.abs(yPercent - prevSun.y) > SUN_POSITION_EPSILON
+    ) {
+      store.setSunOverlayPosition({ x: xPercent, y: yPercent, visible })
+    }
   })
 
   return (

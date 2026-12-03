@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Texture pipeline (scripts/optimize-textures.ts): downloaded originals + generated WebP
+.texture-cache
+public/textures/optimized

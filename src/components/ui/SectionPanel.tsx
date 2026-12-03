@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useMotionValue, animate, useDragControls } fro
 import { ChevronUp, ChevronDown } from 'lucide-react'
 import { useAppStore } from '../../store'
 import { useViewport } from '../../hooks/useViewport'
+import { SectionStepper } from './SectionStepper'
 import {
   AboutPanel,
   SkillsPanel,
@@ -118,23 +119,23 @@ export function SectionPanel() {
       >
         {isMobile && (
           <motion.div
-            className="flex-shrink-0 sticky top-0 z-10 flex flex-col items-center pt-3 pb-2 px-4 bg-zinc-900/95 backdrop-blur-md border-b border-white/5 touch-none"
+            className="flex-shrink-0 relative h-10 flex justify-center pt-2.5 bg-zinc-900/95 border-b border-white/5 touch-none cursor-grab active:cursor-grabbing"
             onPointerDown={(e) => dragControls.start(e)}
-            aria-hidden="true"
           >
-            <div className="w-10 h-1 rounded-full bg-white/30 mb-2" aria-hidden="true" />
+            <div className="w-10 h-1 rounded-full bg-white/30" aria-hidden="true" />
             <button
               type="button"
               onClick={() => {
                 if (!isDragging.current) setExpanded((e) => !e)
               }}
               aria-label={expanded ? 'Collapse panel' : 'Expand panel'}
-              className="flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 transition-colors touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
+              aria-expanded={expanded}
+              className="absolute right-2 top-1 flex items-center justify-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 transition-colors touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
             >
               {expanded ? (
-                <ChevronDown className="w-5 h-5 text-white" aria-hidden="true" />
+                <ChevronDown className="w-4 h-4 text-white" aria-hidden="true" />
               ) : (
-                <ChevronUp className="w-5 h-5 text-white" aria-hidden="true" />
+                <ChevronUp className="w-4 h-4 text-white" aria-hidden="true" />
               )}
             </button>
           </motion.div>
@@ -142,11 +143,12 @@ export function SectionPanel() {
         <div
           className={
             isMobile
-              ? 'flex-1 overflow-y-auto overscroll-contain pb-36 min-h-0'
+              ? 'mobile-sheet flex-1 overflow-y-auto overscroll-contain pt-1 pb-32 min-h-0'
               : undefined
           }
         >
           <PanelComponent />
+          <SectionStepper className={isMobile ? 'mx-4 mt-4' : 'mt-3'} />
         </div>
       </motion.aside>
     </AnimatePresence>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Skill } from '../../types'
 
@@ -54,9 +55,11 @@ const categoryColors: Record<Skill['category'], { bg: string; border: string; gl
 }
 
 export function SkillBadge({ skill }: SkillBadgeProps) {
-  const iconId = skillIconMap[skill.name] || 'javascript'
-  const iconUrl = `https://skillicons.dev/icons?i=${iconId}`
+  const iconId = skillIconMap[skill.name]
+  const [iconFailed, setIconFailed] = useState(false)
   const colors = categoryColors[skill.category]
+  // Unknown skills (or an unreachable icon service) get a neutral initial, never a wrong logo
+  const showIcon = Boolean(iconId) && !iconFailed
 
   return (
     <motion.span
@@ -72,12 +75,22 @@ export function SkillBadge({ skill }: SkillBadgeProps) {
         ${colors.bg} ${colors.border} ${colors.glow}
       `}
     >
-      <img 
-        src={iconUrl} 
-        alt=""
-        className="w-4 h-4 rounded"
-        loading="lazy"
-      />
+      {showIcon ? (
+        <img
+          src={`https://skillicons.dev/icons?i=${iconId}`}
+          alt=""
+          className="w-4 h-4 rounded"
+          loading="lazy"
+          onError={() => setIconFailed(true)}
+        />
+      ) : (
+        <span
+          className="w-4 h-4 rounded flex items-center justify-center bg-white/10 text-[10px] font-semibold text-zinc-300"
+          aria-hidden="true"
+        >
+          {skill.name.charAt(0)}
+        </span>
+      )}
       <span>{skill.name}</span>
     </motion.span>
   )

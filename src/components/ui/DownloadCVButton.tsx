@@ -1,10 +1,15 @@
 import { motion } from 'framer-motion'
 import { FileDown } from 'lucide-react'
 import { useViewport } from '../../hooks/useViewport'
+import { useAppStore } from '../../store'
 import resumePdf from '../../assets/cv/Albert_Shkhyan_Resume.pdf'
 
 export function DownloadCVButton() {
   const { isMobile } = useViewport()
+  const isOverview = useAppStore((state) => state.activeSection === 'overview')
+
+  // On mobile the section sheet covers the lower screen; keep it unobstructed.
+  if (isMobile && !isOverview) return null
 
   return (
     <motion.a
@@ -14,10 +19,9 @@ export function DownloadCVButton() {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: 0.5, type: 'spring', damping: 20, stiffness: 300 }}
       aria-label="Download resume as PDF"
-      className={`fixed z-50 group ${isMobile ? 'bottom-[14rem] left-4' : 'bottom-8 left-[88px]'}`}
+      className={`fixed z-50 group ${isMobile ? 'bottom-[7.5rem] left-4' : 'bottom-8 left-[88px]'}`}
     >
-      {/* Pulse ring animation */}
-      <span className="absolute inset-0 rounded-2xl animate-ping-slow bg-purple-500/20" />
+      {/* Soft glow: the single ambient attention cue in the HUD */}
       <span className="absolute inset-0 rounded-2xl animate-pulse-glow" />
       
       {/* Button */}
@@ -28,16 +32,7 @@ export function DownloadCVButton() {
                    glass-panel text-zinc-300 hover:text-white
                    transition-colors duration-200 focus-ring"
       >
-        <motion.div
-          animate={{ y: [0, -2, 0] }}
-          transition={{ 
-            repeat: Infinity, 
-            duration: 2, 
-            ease: 'easeInOut' 
-          }}
-        >
-          <FileDown className="w-5 h-5 text-purple-400" />
-        </motion.div>
+        <FileDown className="w-5 h-5 text-purple-400" aria-hidden="true" />
         <span className="text-[13px] font-medium">Resume</span>
         
         {/* Hover tooltip */}

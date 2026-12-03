@@ -1,7 +1,7 @@
 import { useAppStore } from '../../store'
 import { CAMERA, Z_INDEX } from '../../config/animation'
 import milkyWayUrl from '../../assets/milky_way.png'
-import sunGlowUrl from '../../assets/sun.png'
+import sunGlowUrl from '../../assets/sun.webp'
 
 /** Screen offset (%) for sun overlay relative to projected 3D position */
 const SUN_OVERLAY_OFFSET_X = 2.5
@@ -63,6 +63,8 @@ export function MilkyWayOverlay() {
   const translateX = cameraAzimuth * parallaxPx
   const translateY = (cameraPolar - Math.PI / 2) * parallaxPx
   const blurPx = getOverlayBlur(cameraDistance)
+  /** Only expose the interactive sun label once the overlay is actually visible */
+  const showSunButton = opacity > 0.05 && sunOverlayPosition.visible
 
   return (
     <div
@@ -71,9 +73,9 @@ export function MilkyWayOverlay() {
         zIndex: Z_INDEX.MILKY_WAY_OVERLAY,
         opacity,
       }}
-      aria-hidden="true"
     >
       <div
+        aria-hidden="true"
         className="w-full h-full transition-transform duration-300 ease-out"
         style={{
           transform: `translate(${translateX + MILKY_WAY_OFFSET_X}px, ${translateY}px) scale(${scale})`,
@@ -86,32 +88,33 @@ export function MilkyWayOverlay() {
           className="w-full h-full object-cover"
         />
       </div>
-      <div
-        className="absolute inset-0 pointer-events-none select-none"
-        aria-hidden="true"
-      >
-        <button
-          type="button"
-          className="absolute flex flex-col items-center gap-1 pointer-events-auto cursor-pointer border-0 bg-transparent p-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent rounded-lg select-none"
-          style={{
-            left: `${sunOverlayPosition.x + SUN_OVERLAY_OFFSET_X}%`,
-            top: `${sunOverlayPosition.y + SUN_OVERLAY_OFFSET_Y}%`,
-            transform: 'translate(-50%, -50%)',
-            visibility: sunOverlayPosition.visible ? 'visible' : 'hidden',
-          }}
-          onClick={() => setZoomIntent('reset')}
-          aria-label="Go back to solar system view"
-        >
-          <span className="text-white/90 text-sm font-medium tracking-wider drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]">
-            Sun
-          </span>
-          <img
-            src={sunGlowUrl}
-            alt=""
-            className="w-[min(18vw,180px)] h-auto object-contain pointer-events-none"
-          />
-        </button>
-      </div>
+      {showSunButton && (
+        <div className="absolute inset-0 pointer-events-none select-none">
+          <button
+            type="button"
+            className="absolute flex flex-col items-center gap-1 pointer-events-auto cursor-pointer border-0 bg-transparent p-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent rounded-lg select-none"
+            style={{
+              left: `${sunOverlayPosition.x + SUN_OVERLAY_OFFSET_X}%`,
+              top: `${sunOverlayPosition.y + SUN_OVERLAY_OFFSET_Y}%`,
+              transform: 'translate(-50%, -50%)',
+            }}
+            onClick={() => setZoomIntent('reset')}
+            aria-label="Go back to solar system view"
+          >
+            <span
+              aria-hidden="true"
+              className="text-white/90 text-sm font-medium tracking-wider drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]"
+            >
+              Sun
+            </span>
+            <img
+              src={sunGlowUrl}
+              alt=""
+              className="w-[min(18vw,180px)] h-auto object-contain pointer-events-none"
+            />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

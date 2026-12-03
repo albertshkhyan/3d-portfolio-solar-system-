@@ -63,6 +63,29 @@ export const CAMERA = {
   MIN_POLAR_ANGLE: Math.PI / 8,
   MAX_POLAR_ANGLE: Math.PI / 1.8,
   DAMPING_FACTOR: 0.08,
+  /** Angle (rad) between planet→sun and the focus camera; planets can override via cameraSunAngle */
+  DEFAULT_SUN_VIEW_ANGLE: 1.1,
+} as const
+
+/**
+ * Where the focused planet sits on screen while a section panel is open, so the panel never
+ * covers it. Implemented as a projection (view) offset, so camera position/aim are unchanged.
+ */
+export const FOCUS_FRAMING = {
+  /** Below this canvas width the panel is a bottom sheet (matches useViewport's breakpoint) */
+  MOBILE_BREAKPOINT: 768,
+  /** Mobile: camera offsets are multiplied by this (narrow portrait screens need more distance) */
+  MOBILE_DISTANCE_SCALE: 1.6,
+  /** Mobile: fraction of screen height to lift the planet (sheet covers the lower half) */
+  MOBILE_SHIFT_Y: 0.23,
+  /** Desktop: horizontal space (px) taken by the right panel (max-w-lg + right margin + gap) */
+  DESKTOP_PANEL_SPACE: 512 + 32 + 16,
+  /** Desktop: space (px) taken by the left section rail (labels from lg, dots below) */
+  DESKTOP_RAIL_SPACE_LG: 210,
+  DESKTOP_RAIL_SPACE: 70,
+  LG_BREAKPOINT: 1024,
+  /** Damping (1/s) for the framing animation */
+  DAMPING: 4,
 } as const
 
 /** Fog tuned by camera distance: denser when zoomed in, relaxed when zoomed out toward Milky Way */

@@ -1,5 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowRight, Mail } from 'lucide-react'
 import { useAppStore } from '../../store'
+import { useViewport } from '../../hooks/useViewport'
 import { DEVELOPER } from '../../data/portfolio'
 
 /** Gradient with a bright band for shimmer; use background-size 200% and animate position 0→100% */
@@ -8,7 +10,9 @@ const NAME_GRADIENT =
 
 export function HeroHeader() {
   const activeSection = useAppStore((state) => state.activeSection)
+  const setActiveSection = useAppStore((state) => state.setActiveSection)
   const isOverview = activeSection === 'overview'
+  const { isMobile } = useViewport()
 
   const [firstName, ...surnameParts] = DEVELOPER.name.split(' ')
   const surname = surnameParts.join(' ')
@@ -21,7 +25,7 @@ export function HeroHeader() {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="fixed top-8 left-8 z-40 max-w-md"
+          className="fixed top-8 left-8 right-8 md:right-auto z-40 max-w-md pointer-events-none"
         >
           <div className="space-y-3">
             <motion.h1
@@ -68,6 +72,44 @@ export function HeroHeader() {
               transition={{ delay: 0.4, duration: 0.5 }}
               className="h-px w-24 bg-gradient-to-r from-purple-500 to-transparent origin-left"
             />
+
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="flex flex-wrap items-center gap-2.5 pt-1 pointer-events-auto"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveSection('projects')}
+                className="btn-primary group !py-2 !px-4"
+              >
+                View projects
+                <ArrowRight
+                  className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSection('contact')}
+                className="btn-secondary !py-2 !px-4"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Get in touch
+              </button>
+            </motion.div>
+
+            {!isMobile && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8 }}
+                className="text-[12px] text-zinc-500"
+              >
+                Or click any planet to explore
+              </motion.p>
+            )}
           </div>
         </motion.div>
       )}

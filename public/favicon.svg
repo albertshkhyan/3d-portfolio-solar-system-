@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="p" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#c4b5fd"/>
+      <stop offset="55%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#050510"/>
+  <g transform="rotate(-18 32 32)" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round">
+    <!-- back half of the ring (behind planet) -->
+    <path d="M5 32a27 8 0 0 1 54 0" stroke-opacity="0.45"/>
+  </g>
+  <circle cx="32" cy="32" r="14" fill="url(#p)"/>
+  <g transform="rotate(-18 32 32)" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round">
+    <!-- front half of the ring (over planet) -->
+    <path d="M5 32a27 8 0 0 0 54 0"/>
+  </g>
+</svg>

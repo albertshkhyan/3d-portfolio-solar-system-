@@ -11,14 +11,16 @@ export function GlassPanel({ children, className = '', darker = false, animated 
   if (animated) {
     return (
       <div className="relative group">
-        <div 
+        <div
+          data-glass-decor
           className="absolute -inset-px rounded-3xl opacity-0 group-hover:opacity-100 
                      transition-opacity duration-700 blur-xl"
           style={{
             background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(59, 130, 246, 0.15) 50%, rgba(6, 182, 212, 0.15) 100%)',
           }}
         />
-        <div 
+        <div
+          data-glass-decor
           className="absolute -inset-px rounded-3xl opacity-40"
           style={{
             background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(59, 130, 246, 0.2) 50%, rgba(6, 182, 212, 0.2) 100%)',
