@@ -16,6 +16,7 @@ import { MiniMap } from './components/ui/MiniMap'
 import { HeroHeader } from './components/ui/HeroHeader'
 import { MilkyWayToggle } from './components/ui/MilkyWayToggle'
 import { GalaxyCaption } from './components/ui/GalaxyCaption'
+import { WarpOverlay } from './components/ui/WarpOverlay'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -117,6 +118,7 @@ function MainView() {
           </div>
         </ErrorBoundary>
         <BackgroundGradient />
+        <WarpOverlay />
         <GalaxyCaption />
         <HeroHeader />
         <BackButton />

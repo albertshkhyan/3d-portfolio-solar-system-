@@ -8,6 +8,7 @@ import { useTexture } from '../../hooks/useTexture'
 import { TEXTURES } from '../../data/portfolio'
 import { GALAXY } from '../../config/animation'
 import { galaxyOpacity, solarSystemScale } from '../../lib/galaxyScale'
+import { startWarp } from '../../lib/warp'
 
 /** Disc offset that puts the Sun's true position in the image at the world origin */
 const DISC_OFFSET_X = -(GALAXY.SUN_U - 0.5) * GALAXY.WIDTH
@@ -81,7 +82,10 @@ export function Galaxy() {
         <Html position={[0, 0, 0]} zIndexRange={[20, 0]} style={{ width: 0, height: 0 }}>
           <button
             type="button"
-            onClick={() => setZoomIntent('reset')}
+            onClick={() => {
+              setZoomIntent('reset')
+              startWarp()
+            }}
             aria-label="You are here: the Sun. Back to the solar system"
             className="group absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center
                        rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
