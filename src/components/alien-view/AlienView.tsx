@@ -36,12 +36,23 @@ const LAYERS = [
 const PARALLAX = 0.03
 /** How quickly the view follows the pointer (1/s) */
 const LOOK_FOLLOW = 6
+/** The T. rex's head, right of the scene's centre, as a fraction of the scene width */
+const TREX_HEAD_OFFSET = 0.15
 /** Arrow-key step, in look units (-1..1) */
 const KEY_STEP = 0.25
 
 type LayerKey = 'sky' | 'far' | 'mid' | 'fg' | 'clouds' | 'flash' | 'trexWrap' | 'trex' | 'earth' | 'pan'
 
 /** The 16:9 scene frame (covering the viewport) and how far it can pan before showing its edges */
+/**
+ * Where to start looking: on screens narrower than the scene, aim a little right of centre so the
+ * T. rex's head is in view (it sits right of centre and walks right). 0 on wide screens.
+ */
+function initialLookX(vw: number, vh: number) {
+  const { width, panX } = sceneFrame(vw, vh)
+  return panX > 0 ? clampLook((width * TREX_HEAD_OFFSET) / panX) : 0
+}
+
 function sceneFrame(vw: number, vh: number) {
   const width = Math.max(vw, (vh * 16) / 9)
   const height = (width * 9) / 16
@@ -101,6 +112,9 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
     const still = reducedMotion()
     const L = layers.current
     startRef.current = performance.now()
+    const lookStart = look.current
+    lookStart.x = lookStart.tx = initialLookX(window.innerWidth, window.innerHeight)
+    lookStart.y = lookStart.ty = 0
     let raf = 0
     let last = performance.now()
 
@@ -283,19 +297,17 @@ export default function AlienView({ onClose }: { onClose: () => void }) {
 
       <div
         ref={captionRef}
-        className="absolute left-1/2 -translate-x-1/2 top-24 sm:top-auto sm:bottom-9 w-[min(680px,90vw)] text-center
-                   text-[15px] leading-normal font-medium text-[#f3efe6] opacity-0 pointer-events-none
-                   [text-shadow:0_0_8px_#000]"
+        className="alien-caption"
         aria-live="polite"
       >
         Hell Creek, western North America, 66 million years ago.
-        <small className="block mt-1 text-[13px] text-[#bdb5a3]">
+        <small>
           This light left Earth just before the asteroid impact that ended the age of dinosaurs. To actually
           resolve a T. rex from here, a telescope would need a lens about 44 light-years wide.
         </small>
         <p
           ref={hintRef}
-          className="mt-2 text-[12px] text-accent opacity-0 transition-opacity duration-500"
+          className="alien-caption-hint"
           aria-hidden="true"
         >
           {coarsePointer ? 'Drag to look around' : 'Move your cursor to look around'}
