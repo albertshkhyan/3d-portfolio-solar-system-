@@ -7,6 +7,7 @@ import { ANIMATION } from '../../config/animation'
 import { useAppStore, useCachedTexture } from '../../store'
 import { TEXTURES } from '../../data/portfolio'
 import { setSceneCursor } from '../../lib/sceneCursor'
+import { keplerAngularSpeed } from '../../lib/orbits'
 
 interface MoonProps {
   project: Project
@@ -18,6 +19,9 @@ interface MoonProps {
 const HIT_AREA_SCALE = 3
 const MIN_HIT_RADIUS = 0.45
 const HIGHLIGHT_SCALE = 1.35
+/** Innermost moon orbit and its angular speed (rad/s); the others follow Kepler's third law */
+const INNER_MOON_DISTANCE = 1.1
+const INNER_MOON_SPEED = 0.8
 
 export function Moon({ project, index, total }: MoonProps) {
   const groupRef = useRef<Group>(null)
@@ -31,7 +35,7 @@ export function Moon({ project, index, total }: MoonProps) {
   const setActiveProject = useAppStore((state) => state.setActiveProject)
   const setHighlightedProject = useAppStore((state) => state.setHighlightedProject)
 
-  const orbitSpeed = 0.3 + index * 0.1
+  const orbitSpeed = keplerAngularSpeed(project.orbitDistance, INNER_MOON_DISTANCE, INNER_MOON_SPEED)
   const initialAngle = (index / total) * Math.PI * 2
   const angleRef = useRef(initialAngle)
 
@@ -46,8 +50,9 @@ export function Moon({ project, index, total }: MoonProps) {
     if (!state.isPaused) {
       // Hold still while highlighted, so it's easy to click
       if (state.highlightedProject !== project.id) angleRef.current += delta * orbitSpeed
-      meshRef.current.rotation.y += delta * 0.5
     }
+    // Tidally locked, like our Moon: one face always toward the planet
+    meshRef.current.rotation.y = -angleRef.current
 
     groupRef.current.position.x = Math.cos(angleRef.current) * project.orbitDistance
     groupRef.current.position.z = Math.sin(angleRef.current) * project.orbitDistance

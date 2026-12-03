@@ -19,8 +19,7 @@ export function DemandRenderer() {
           state.activeSection !== prev.activeSection ||
           state.zoomIntent !== prev.zoomIntent ||
           state.isFreeCamera !== prev.isFreeCamera ||
-          state.isPaused !== prev.isPaused ||
-          state.useKeplerOrbits !== prev.useKeplerOrbits
+          state.isPaused !== prev.isPaused
         ) {
           invalidate()
         }

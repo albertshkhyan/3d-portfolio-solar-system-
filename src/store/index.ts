@@ -20,8 +20,6 @@ interface UIState {
   zoomIntent: ZoomIntent
   /** Current camera distance from target (updated from CameraController) */
   cameraDistance: number
-  /** When true, orbit speeds use Kepler-style (k / sqrt(distance)) */
-  useKeplerOrbits: boolean
   /** Skill hovered/focused in the 3D scene or the Skills panel: highlighted in both */
   highlightedSkill: string | null
   /** Project hovered/focused on its moon or in the Projects panel: highlighted in both */
@@ -40,7 +38,6 @@ interface UIActions {
   syncFromUrl: (section: SectionId, projectId: string | null) => void
   setZoomIntent: (intent: ZoomIntent) => void
   setCameraDistance: (distance: number) => void
-  setUseKeplerOrbits: (use: boolean) => void
   setHighlightedSkill: (name: string | null) => void
   setHighlightedProject: (id: string | null) => void
 }
@@ -102,7 +99,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   isFreeCamera: false,
   zoomIntent: null,
   cameraDistance: 0,
-  useKeplerOrbits: false,
   highlightedSkill: null,
   highlightedProject: null,
 
@@ -176,10 +172,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setCameraDistance: (distance: number) => {
     set({ cameraDistance: distance })
-  },
-
-  setUseKeplerOrbits: (use: boolean) => {
-    set({ useKeplerOrbits: use })
   },
 
   setHighlightedSkill: (name: string | null) => {

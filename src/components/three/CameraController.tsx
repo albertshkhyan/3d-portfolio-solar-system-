@@ -9,7 +9,7 @@ import type { SectionId } from '../../types'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PLANETS } from '../../data/portfolio'
 import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
-import { bindSceneCursor, setSceneCursor } from '../../lib/sceneCursor'
+import { bindSceneCursor, isPointerOnTarget, setSceneCursor } from '../../lib/sceneCursor'
 import { warpSignal } from '../../lib/warp'
 
 const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
@@ -117,6 +117,8 @@ export function CameraController() {
           const position = planetPositions.getPosition(currentSection)
           const x = position?.x ?? Math.cos(planet.initialAngle) * planet.distance
           const z = position?.z ?? Math.sin(planet.initialAngle) * planet.distance
+          // Inclined orbits put planets slightly above/below the reference plane
+          const y = position?.y ?? 0
           
           const distanceScale =
             size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT ? FOCUS_FRAMING.MOBILE_DISTANCE_SCALE : 1
@@ -129,10 +131,10 @@ export function CameraController() {
           const angle = Math.atan2(-z, -x) + sunAngle
           targetCamPos.current.set(
             x + Math.cos(angle) * horizontal,
-            offsetY,
+            y + offsetY,
             z + Math.sin(angle) * horizontal
           )
-          targetLookAt.current.set(x, 0, z)
+          targetLookAt.current.set(x, y, z)
         }
       }
       prevSection.current = currentSection
@@ -207,7 +209,8 @@ export function CameraController() {
       // explorable; stops for good (this visit) on the first drag/zoom. Never while paused.
       if (currentIsOverview && !state.isPaused && !zoomToDistanceRef.current && !resetAnimationRef.current) {
         overviewIdleRef.current += delta
-        if (overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S) {
+        // Hold still while the pointer is on a planet or moon, so it stays under the pointer
+        if (overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S && !isPointerOnTarget()) {
           targetCamPos.current.applyAxisAngle(UP, CAMERA.IDLE_ROTATE_SPEED * delta)
         }
       }

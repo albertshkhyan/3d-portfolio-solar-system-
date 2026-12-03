@@ -35,6 +35,11 @@ export function bindSceneCursor(element: HTMLElement | null) {
   apply()
 }
 
+/** True while the pointer is over a clickable planet or moon (the idle camera holds still) */
+export function isPointerOnTarget() {
+  return state.pointer
+}
+
 export function setSceneCursor(patch: Partial<CursorState>) {
   let changed = false
   for (const key of Object.keys(patch) as (keyof CursorState)[]) {

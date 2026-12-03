@@ -3,6 +3,8 @@ import type { SectionId } from '../types'
 export interface PlanetPosition {
   angle: number
   x: number
+  /** Height above Earth's orbital plane (inclined orbits) */
+  y: number
   z: number
 }
 
