@@ -6,7 +6,7 @@ import { CAMERA } from '../../config/animation'
 /** Top-right toggle between the solar system and the zoomed-out Milky Way view. */
 export function MilkyWayToggle() {
   const inMilkyWayRange = useAppStore(
-    (state) => state.cameraDistance >= CAMERA.MILKY_WAY_OVERLAY_THRESHOLD
+    (state) => state.cameraDistance >= CAMERA.MILKY_WAY_THRESHOLD
   )
   const canControlView = useAppStore(
     (state) => state.activeSection === 'overview' || state.isFreeCamera

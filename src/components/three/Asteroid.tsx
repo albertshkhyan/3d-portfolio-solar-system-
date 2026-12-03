@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import type { Group } from 'three'
 import type { Skill } from '../../types'
-import { ANIMATION } from '../../config/animation'
+import { ANIMATION, GALAXY } from '../../config/animation'
 import { useAppStore } from '../../store'
 
 interface AsteroidProps {
@@ -46,6 +46,8 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   // Highlighted from either side: hovering this asteroid, or its badge in the Skills panel
   const hovered = useAppStore((state) => state.highlightedSkill === skill.name)
   const setHighlightedSkill = useAppStore((state) => state.setHighlightedSkill)
+  // Fixed-size HTML icons don't shrink with distance: hide them once zoomed out
+  const tooFar = useAppStore((state) => state.cameraDistance > GALAXY.SKILL_ICONS_MAX_DISTANCE)
 
   const orbitRadius = categoryRings[skill.category]
   const baseAngle = (index / total) * Math.PI * 2
@@ -76,6 +78,8 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   })
 
   const size = isSkillsActive ? 12 : 8
+
+  if (tooFar) return <group ref={groupRef} />
 
   return (
     <group ref={groupRef}>

@@ -15,12 +15,9 @@ const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
 const OVERVIEW_TARGET = new Vector3(...CAMERA.OVERVIEW_TARGET)
 const _direction = new Vector3()
 const _target = new Vector3()
-const _sunPos = new Vector3(0, 0, 0)
 const UP = new Vector3(0, 1, 0)
 /** Minimum change (radians) before camera angles are written to the store */
 const SPHERICAL_EPSILON = 0.001
-/** Minimum change (screen %) before the sun overlay position is written to the store */
-const SUN_POSITION_EPSILON = 0.05
 /** Squared distance below which the guided camera counts as arrived (stops requesting frames) */
 const SETTLE_EPSILON_SQ = 1e-6
 /** View-offset difference (px) below which panel framing counts as settled */
@@ -270,9 +267,8 @@ export function CameraController() {
       store.setCameraDistance(roundedDist)
     }
 
-    // Spherical angles and sun projection only feed the Milky Way overlay,
-    // which is invisible below its threshold.
-    if (dist < CAMERA.MILKY_WAY_OVERLAY_THRESHOLD) return
+    // Spherical angles only feed the star field parallax, which matters when zoomed out
+    if (dist < CAMERA.MILKY_WAY_THRESHOLD) return
 
     _target.copy(targetPoint)
     _direction.copy(camera.position).sub(_target)
@@ -285,20 +281,6 @@ export function CameraController() {
       ) {
         store.setCameraSpherical(azimuth, polar)
       }
-    }
-
-    _sunPos.set(0, 0, 0)
-    _sunPos.project(camera)
-    const xPercent = ((_sunPos.x + 1) / 2) * 100
-    const yPercent = (1 - _sunPos.y) / 2 * 100
-    const visible = _sunPos.z <= 1
-    const prevSun = store.sunOverlayPosition
-    if (
-      visible !== prevSun.visible ||
-      Math.abs(xPercent - prevSun.x) > SUN_POSITION_EPSILON ||
-      Math.abs(yPercent - prevSun.y) > SUN_POSITION_EPSILON
-    ) {
-      store.setSunOverlayPosition({ x: xPercent, y: yPercent, visible })
     }
   })
 

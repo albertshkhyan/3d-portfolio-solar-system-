@@ -14,33 +14,34 @@ import { useViewport } from '../../hooks/useViewport'
 import { useAppStore } from '../../store'
 import { DemandRenderer } from './DemandRenderer'
 import { LabelDeclutter } from './LabelDeclutter'
+import { Galaxy, SolarSystemScale } from './Galaxy'
 import { AdaptiveResolution } from './AdaptiveResolution'
 
 function Scene() {
   return (
     <>
-      <Sun />
+      <Galaxy />
 
-      {PLANETS.map((planet) => (
-        <group key={planet.id}>
-          <OrbitPath radius={planet.distance} />
-          <Planet planet={planet}>
-            {planet.id === 'projects' &&
-              PROJECTS.map((project, index) => (
-                <Moon key={project.id} project={project} index={index} />
-              ))}
-            {planet.id === 'skills' &&
-              SKILLS.map((skill, index) => (
-                <Asteroid
-                  key={skill.name}
-                  skill={skill}
-                  index={index}
-                  total={SKILLS.length}
-                />
-              ))}
-          </Planet>
-        </group>
-      ))}
+      {/* Shrinks toward a point of light as the camera pulls back to galaxy scale */}
+      <SolarSystemScale>
+        <Sun />
+
+        {PLANETS.map((planet) => (
+          <group key={planet.id}>
+            <OrbitPath radius={planet.distance} />
+            <Planet planet={planet}>
+              {planet.id === 'projects' &&
+                PROJECTS.map((project, index) => (
+                  <Moon key={project.id} project={project} index={index} />
+                ))}
+              {planet.id === 'skills' &&
+                SKILLS.map((skill, index) => (
+                  <Asteroid key={skill.name} skill={skill} index={index} total={SKILLS.length} />
+                ))}
+            </Planet>
+          </group>
+        ))}
+      </SolarSystemScale>
 
       <StarField />
       <DistanceFog />

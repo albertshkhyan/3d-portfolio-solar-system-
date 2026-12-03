@@ -23,6 +23,8 @@ export const TEXTURES = {
   saturnRing: TEXTURE_URL.saturnRing,
   neptune: TEXTURE_URL.neptune,
   moon: TEXTURE_URL.moon,
+  /** Face-on Milky Way (ESA/Gaia/DPAC, Stefan Payne-Wardenaar, CC BY-SA 3.0 IGO) */
+  milkyWay: TEXTURE_URL.milkyWay,
 }
 
 /**

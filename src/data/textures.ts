@@ -4,6 +4,7 @@ import {
   optimizedTextureFileName,
   textureVariants,
   type TextureKey,
+  type TextureSource,
   type TextureVariant,
 } from './textureSources'
 
@@ -46,9 +47,11 @@ export const TEXTURE_URL = Object.fromEntries(
 
 /** optimized URL (any variant) → original CDN URL */
 const FALLBACKS = new Map(
-  keys.flatMap((key) =>
-    textureVariants(key).map((variant) => [optimizedUrl(key, variant), TEXTURE_SOURCES[key].url] as const)
-  )
+  keys
+    .filter((key) => (TEXTURE_SOURCES[key] as TextureSource).runtimeFallback !== false)
+    .flatMap((key) =>
+      textureVariants(key).map((variant) => [optimizedUrl(key, variant), TEXTURE_SOURCES[key].url] as const)
+    )
 )
 
 export function textureFallbackUrl(url: string): string | undefined {

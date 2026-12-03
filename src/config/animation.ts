@@ -18,8 +18,6 @@ export const ANIMATION = {
 
 export const Z_INDEX = {
   CANVAS: 0,
-  /** 2D Milky Way overlay (above canvas, below UI) */
-  MILKY_WAY_OVERLAY: 5,
   BACKGROUND: 10,
   UI_BASE: 30,
   PANEL: 40,
@@ -39,29 +37,18 @@ export const CAMERA = {
   OVERVIEW_TARGET: [0, 0, 0] as const,
   FOV: 60,
   NEAR: 0.1,
-  FAR: 1000,
+  /** Covers the galaxy disc (GALAXY.WIDTH) seen from MAX_DISTANCE */
+  FAR: 2500,
   MIN_DISTANCE: 5,
   /** Overview idle orbit: starts after this many seconds without interaction, stops on the first one */
   IDLE_ROTATE_DELAY_S: 3,
   /** Overview idle orbit speed (radians per second around the sun) */
   IDLE_ROTATE_SPEED: 0.04,
   MAX_DISTANCE: 350,
-  /** When camera distance exceeds this, start fading in the 2D Milky Way overlay */
-  MILKY_WAY_OVERLAY_THRESHOLD: 120,
-  /** Distance range over which overlay fades from 0 to 1 (threshold to threshold + range) */
-  MILKY_WAY_OVERLAY_FADE_RANGE: 60,
-  /** Camera distance for "View Milky Way" (overlay fully visible; max zoom) */
+  /** Beyond this camera distance the view counts as "galaxy scale" (toggle shows "Solar system") */
+  MILKY_WAY_THRESHOLD: 150,
+  /** Camera distance for "View Milky Way" (galaxy fully visible; max zoom) */
   MILKY_WAY_VIEW_DISTANCE: 350,
-  /** Parallax: max overlay shift in px per radian of camera angle */
-  MILKY_WAY_PARALLAX_PX: 18,
-  /** Parallax multiplier at max zoom (350): 1 at 200 → this at 350 */
-  MILKY_WAY_PARALLAX_MAX_FACTOR: 1.2,
-  /** Overlay scale at fade start (120); grows to 1 by MILKY_WAY_VIEW_DISTANCE */
-  MILKY_WAY_SCALE_MIN: 0.95,
-  /** Overlay scale at max zoom (350); 1 at 200 → this at 350 */
-  MILKY_WAY_SCALE_MAX: 1.1,
-  /** Blur (px) at max zoom (350); 0 at 200 → this at 350 */
-  MILKY_WAY_BLUR_PX_MAX: 1,
   /** Base lerp factor for smooth zoom-out to Milky Way */
   MILKY_WAY_ZOOM_LERP: 0.045,
   /** Distance scale for zoom speed (farther = faster zoom-out) */
@@ -108,4 +95,30 @@ export const FOG = {
   DENSE_UNTIL: 100,
   /** Distance above which fog is fully relaxed; between DENSE_UNTIL and this we lerp */
   RELAXED_FROM: 120,
+} as const
+
+/**
+ * Solar system → Milky Way "scale jump". The real ratio (~10^8) can't be shown continuously, so
+ * past a camera distance the solar system shrinks to a point of light while a face-on galaxy disc
+ * (ESA Gaia render) fades in around it, with the Sun at its true position.
+ */
+export const GALAXY = {
+  /** Disc width in world units (the source image spans ~40 kpc ≈ 130,000 light-years) */
+  WIDTH: 500,
+  /** Sun position in the image (fraction of width/height from the left/top), measured on ESA's labelled version */
+  SUN_U: 0.5,
+  SUN_V: 0.7065,
+  /** Galaxy opacity ramps 0 → 1 over this camera distance range */
+  FADE_START: 150,
+  FADE_END: 290,
+  /** Solar system scale ramps 1 → SOLAR_SCALE_MIN over this camera distance range */
+  SOLAR_SCALE_START: 130,
+  SOLAR_SCALE_END: 270,
+  SOLAR_SCALE_MIN: 0.015,
+  /** The "You are here" pin and the scale caption appear beyond this distance */
+  PIN_DISTANCE: 190,
+  /** Start fetching the galaxy texture a little before it's needed */
+  PRELOAD_DISTANCE: 100,
+  /** Skill icons (fixed-size HTML) are hidden beyond this distance */
+  SKILL_ICONS_MAX_DISTANCE: 100,
 } as const

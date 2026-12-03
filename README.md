@@ -17,6 +17,8 @@ Open [http://localhost:5173](http://localhost:5173).
 
 Earth is rendered with layered maps (day, night lights, ocean specular, normal, clouds, atmosphere shader). Imagery credits: NASA Visible Earth / Blue Marble (via [three-globe](https://github.com/vasturiano/three-globe), [three.js](https://github.com/mrdoob/three.js) examples, and [globe.gl](https://github.com/vasturiano/globe.gl)); other planets from [artastra](https://www.npmjs.com/package/artastra).
 
+The Milky Way (seen when zooming far out) is the ESA Gaia top-down render: [ESA/Gaia/DPAC, Stefan Payne-Wardenaar](https://www.cosmos.esa.int/web/gaia/milky-way), licensed [CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/). It is downloaded and resized at build time, like the planet textures.
+
 ## Scripts
 
 | Command       | Description              |

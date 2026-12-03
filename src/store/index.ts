@@ -25,8 +25,6 @@ interface UIState {
   cameraPolar: number
   /** When true, orbit speeds use Kepler-style (k / sqrt(distance)) */
   useKeplerOrbits: boolean
-  /** 3D sun projected to screen (%), for overlay label; visible false when behind camera */
-  sunOverlayPosition: { x: number; y: number; visible: boolean }
   /** Skill hovered/focused in the 3D scene or the Skills panel: highlighted in both */
   highlightedSkill: string | null
   /** Project hovered/focused on its moon or in the Projects panel: highlighted in both */
@@ -47,7 +45,6 @@ interface UIActions {
   setCameraDistance: (distance: number) => void
   setCameraSpherical: (azimuth: number, polar: number) => void
   setUseKeplerOrbits: (use: boolean) => void
-  setSunOverlayPosition: (pos: { x: number; y: number; visible: boolean }) => void
   setHighlightedSkill: (name: string | null) => void
   setHighlightedProject: (id: string | null) => void
 }
@@ -86,7 +83,11 @@ function getRequiredTextureUrls(): string[] {
 }
 
 /** Every URL the app may request; anything else in the persistent cache is stale */
-const ALL_TEXTURE_URLS = new Set([...getRequiredTextureUrls(), ...Object.values(EARTH_TEXTURES)])
+const ALL_TEXTURE_URLS = new Set([
+  ...getRequiredTextureUrls(),
+  ...Object.values(EARTH_TEXTURES),
+  TEXTURES.milkyWay,
+])
 
 const prefersReducedMotion =
   typeof window !== 'undefined' &&
@@ -108,7 +109,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   cameraAzimuth: 0,
   cameraPolar: Math.PI / 2,
   useKeplerOrbits: false,
-  sunOverlayPosition: { x: 50, y: 50, visible: true },
   highlightedSkill: null,
   highlightedProject: null,
 
@@ -190,10 +190,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setUseKeplerOrbits: (use: boolean) => {
     set({ useKeplerOrbits: use })
-  },
-
-  setSunOverlayPosition: (pos: { x: number; y: number; visible: boolean }) => {
-    set({ sunOverlayPosition: pos })
   },
 
   setHighlightedSkill: (name: string | null) => {

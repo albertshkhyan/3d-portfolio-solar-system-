@@ -15,8 +15,7 @@ import { BackgroundGradient } from './components/ui/BackgroundGradient'
 import { MiniMap } from './components/ui/MiniMap'
 import { HeroHeader } from './components/ui/HeroHeader'
 import { MilkyWayToggle } from './components/ui/MilkyWayToggle'
-import { MilkyWayOverlay } from './components/ui/MilkyWayOverlay'
-import { CAMERA } from './config/animation'
+import { GalaxyCaption } from './components/ui/GalaxyCaption'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -120,10 +119,6 @@ function MainView() {
   useKeyboardNavigation()
   useUrlSync()
   const { isMobile } = useViewport()
-  const dimCanvas = useAppStore(
-    (state) => state.cameraDistance >= CAMERA.MILKY_WAY_OVERLAY_THRESHOLD
-  )
-  const canvasOpacity = dimCanvas ? 0.2 : 1
 
   return (
     <>
@@ -136,14 +131,11 @@ function MainView() {
       >
         <BackgroundGradient />
         <ErrorBoundary>
-          <div
-            className="absolute inset-0 w-full h-full isolate transition-opacity duration-500 ease-out"
-            style={{ opacity: canvasOpacity }}
-          >
+          <div className="absolute inset-0 w-full h-full isolate">
             <SolarSystem />
           </div>
         </ErrorBoundary>
-        <MilkyWayOverlay />
+        <GalaxyCaption />
         <HeroHeader />
         <BackButton />
         <MilkyWayToggle />

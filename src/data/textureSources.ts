@@ -32,12 +32,19 @@ export interface TextureSource {
    * clouds, where the shader reads `a * luminance`: opaque grayscale WebP is far smaller.
    */
   flattenAlpha?: boolean
+  /**
+   * Whether the app may fall back to `url` at runtime if the optimized file is missing.
+   * Off for hosts without CORS headers (the browser can't load them into WebGL anyway).
+   */
+  runtimeFallback?: boolean
 }
 
 const ARTASTRA = 'https://cdn.jsdelivr.net/npm/artastra@1.0.8/textures/'
 const THREE_GLOBE = 'https://cdn.jsdelivr.net/npm/three-globe@2.45.7/example/img/'
 const THREE_EXAMPLES = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/examples/textures/planets/'
 const GLOBE_GL = 'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/example/'
+/** ESA Gaia Milky Way model renders (2025), "40 kpc" wide face-on field */
+const ESA_GAIA = 'https://www.cosmos.esa.int/documents/29201/20118332/'
 
 export const TEXTURE_SOURCES = {
   sun: { url: `${ARTASTRA}sun.jpg`, width: 2048, mobileWidth: 1024, quality: 80 },
@@ -59,6 +66,20 @@ export const TEXTURE_SOURCES = {
   /** Clouds for everyone (2K from the 4K source), and 4K for desktop close-ups */
   earthClouds: { url: `${GLOBE_GL}clouds/clouds.png`, width: 2048, quality: 85, flattenAlpha: true },
   earthCloudsHD: { url: `${GLOBE_GL}clouds/clouds.png`, width: 4096, quality: 85, flattenAlpha: true },
+
+  /**
+   * Milky Way, face-on, from Gaia data. Credit: ESA/Gaia/DPAC, Stefan Payne-Wardenaar
+   * (CC BY-SA 3.0 IGO). 5K high-contrast render: reads best over the dark scene (additive blend,
+   * black background = transparent). ESA sends no CORS headers, so no runtime fallback.
+   */
+  milkyWay: {
+    url: `${ESA_GAIA}MilkyWay_25J14_40KPC_Top_D53_5K_HighContrast.jpg/1e324ef6-6a2c-7b2b-5bf1-c7a4cb5bcf3f?t=1736882736168`,
+    // Square map: 3072² ≈ 50 MB of VRAM (4096² would be ~89 MB); fills at most ~2.8K device px
+    width: 3072,
+    mobileWidth: 2048,
+    quality: 80,
+    runtimeFallback: false,
+  },
 } as const satisfies Record<string, TextureSource>
 
 export type TextureKey = keyof typeof TEXTURE_SOURCES
