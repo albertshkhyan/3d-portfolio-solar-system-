@@ -33,7 +33,7 @@ export function LabelDeclutter() {
     for (const planet of PLANETS) {
       const position = planetPositions.getPosition(planet.id)
       if (!position) continue
-      _anchor.set(position.x, -(planet.size + LABEL_OFFSET), position.z)
+      _anchor.set(position.x, position.y - (planet.size + LABEL_OFFSET), position.z)
       const depth = _anchor.distanceToSquared(camera.position)
       _anchor.project(camera)
       if (_anchor.z > 1) continue // behind the camera

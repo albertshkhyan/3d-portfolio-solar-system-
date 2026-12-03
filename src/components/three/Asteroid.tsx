@@ -5,6 +5,7 @@ import type { Group } from 'three'
 import type { Skill } from '../../types'
 import { ANIMATION, GALAXY } from '../../config/animation'
 import { useAppStore } from '../../store'
+import { hash01, keplerAngularSpeed, orbitPoint } from '../../lib/orbits'
 
 interface AsteroidProps {
   skill: Skill
@@ -21,6 +22,14 @@ const categoryRings: Record<Skill['category'], number> = {
   devops: 2.8,
 }
 
+/** Belt scatter, so it reads as a belt rather than perfect circles (kept within a category's ring) */
+const RADIUS_JITTER = 0.07
+const MAX_INCLINATION_DEG = 4
+/** Ring radius whose angular speed equals the base speed; inner rings faster, outer slower */
+const REFERENCE_RING = 2.0
+
+const _point = { x: 0, y: 0, z: 0 }
+
 export function Asteroid({ skill, index, total }: AsteroidProps) {
   const groupRef = useRef<Group>(null)
 
@@ -31,7 +40,12 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   // Fixed-size HTML icons don't shrink with distance: hide them once zoomed out
   const tooFar = useAppStore((state) => state.cameraDistance > GALAXY.SKILL_ICONS_MAX_DISTANCE)
 
-  const orbitRadius = categoryRings[skill.category]
+  // Stable per-skill orbit: a little off its ring's radius, slightly inclined
+  const orbitRadius = categoryRings[skill.category] + (hash01(skill.name, 1) - 0.5) * 2 * RADIUS_JITTER
+  const tilt = {
+    inclination: hash01(skill.name, 2) * MAX_INCLINATION_DEG,
+    ascendingNode: hash01(skill.name, 3) * 360,
+  }
   const baseAngle = (index / total) * Math.PI * 2
   
   const angleRef = useRef(baseAngle)
@@ -48,15 +62,11 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
     if (!state.isPaused) {
       const speedMultiplier = isSkillsActive ? 0.03 : 0.1
       const currentSpeed = state.highlightedSkill === skill.name ? 0 : speedMultiplier
-      angleRef.current += delta * currentSpeed
+      angleRef.current += delta * keplerAngularSpeed(orbitRadius, REFERENCE_RING, currentSpeed)
     }
 
-    const x = Math.cos(angleRef.current) * orbitRadius
-    const z = Math.sin(angleRef.current) * orbitRadius
-
-    groupRef.current.position.x = x
-    groupRef.current.position.y = 0
-    groupRef.current.position.z = z
+    const { x, y, z } = orbitPoint(orbitRadius, angleRef.current, tilt, _point)
+    groupRef.current.position.set(x, y, z)
   })
 
   const size = isSkillsActive ? 12 : 8

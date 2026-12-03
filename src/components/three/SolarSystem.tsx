@@ -28,7 +28,11 @@ function Scene() {
 
         {PLANETS.map((planet) => (
           <group key={planet.id}>
-            <OrbitPath radius={planet.distance} />
+            <OrbitPath
+              radius={planet.distance}
+              inclination={planet.inclination}
+              ascendingNode={planet.ascendingNode}
+            />
             <Planet planet={planet}>
               {planet.id === 'projects' &&
                 PROJECTS.map((project, index) => (

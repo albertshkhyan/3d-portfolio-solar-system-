@@ -63,8 +63,6 @@ export function ViewSettings() {
     togglePause,
     isFreeCamera,
     toggleFreeCamera,
-    useKeplerOrbits,
-    setUseKeplerOrbits,
     isOverview,
   } = useAppStore(
     useShallow((state) => ({
@@ -72,8 +70,6 @@ export function ViewSettings() {
       togglePause: state.togglePause,
       isFreeCamera: state.isFreeCamera,
       toggleFreeCamera: state.toggleFreeCamera,
-      useKeplerOrbits: state.useKeplerOrbits,
-      setUseKeplerOrbits: state.setUseKeplerOrbits,
       isOverview: state.activeSection === 'overview',
     }))
   )
@@ -152,17 +148,6 @@ export function ViewSettings() {
                   {isPaused ? 'Play' : 'Pause'}
                 </button>
               </div>
-
-              <Segmented
-                label="Orbit speeds"
-                value={useKeplerOrbits ? 'kepler' : 'uniform'}
-                options={[
-                  { value: 'uniform', label: 'Uniform' },
-                  { value: 'kepler', label: 'Realistic' },
-                ]}
-                onChange={(v) => setUseKeplerOrbits(v === 'kepler')}
-                hint={useKeplerOrbits ? 'Inner planets orbit faster, like Kepler’s laws.' : undefined}
-              />
 
               <Segmented
                 label="Camera"

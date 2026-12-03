@@ -12,6 +12,7 @@ import { SECTION_META } from '../../data/sections'
 import { Earth } from './Earth'
 import { LABEL_OFFSET, hiddenLabels } from '../../lib/labelLayout'
 import { setSceneCursor } from '../../lib/sceneCursor'
+import { keplerAngularSpeed, orbitPoint } from '../../lib/orbits'
 
 /**
  * Wrap lighting: sunlight reaches slightly past the terminator, so the warm day side fades softly
@@ -31,6 +32,7 @@ function softTerminator(shader: WebGLProgramParametersWithUniforms) {
 const softTerminatorKey = () => 'soft-terminator'
 
 const _hitCenter = new Vector3()
+const _orbit = { x: 0, y: 0, z: 0 }
 
 /**
  * Planet hit areas overlap where orbits crowd together (inner planets seen from afar), and R3F
@@ -113,11 +115,17 @@ export function Planet({ planet, children }: PlanetProps) {
   const endSpinDragRef = useRef<(() => void) | null>(null)
   useEffect(() => () => endSpinDragRef.current?.(), [])
 
+  /** Kepler's third law: angular speed ∝ distance^-1.5, anchored to Earth's orbit */
+  const orbitSpeed = keplerAngularSpeed(
+    planet.distance,
+    ANIMATION.EARTH_ORBIT_DISTANCE,
+    ANIMATION.EARTH_ORBIT_SPEED,
+  )
+
   useEffect(() => {
-    const x = Math.cos(planet.initialAngle) * planet.distance
-    const z = Math.sin(planet.initialAngle) * planet.distance
-    planetPositions.setPosition(planet.id, { angle: planet.initialAngle, x, z })
-  }, [planet.id, planet.initialAngle, planet.distance])
+    const { x, y, z } = orbitPoint(planet.distance, planet.initialAngle, planet, { x: 0, y: 0, z: 0 })
+    planetPositions.setPosition(planet.id, { angle: planet.initialAngle, x, y, z })
+  }, [planet])
 
   useFrame(({ camera, invalidate }, rawDelta) => {
     const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
@@ -130,17 +138,11 @@ export function Planet({ planet, children }: PlanetProps) {
     const isOverview = currentSection === 'overview'
 
     if (!isPaused && (isOverview || !isActive)) {
-      const orbitSpeed = state.useKeplerOrbits
-        ? ANIMATION.KEPLER_ORBIT_K / Math.sqrt(planet.distance)
-        : planet.orbitSpeed
       angleRef.current += delta * orbitSpeed * ANIMATION.ORBIT_SPEED_MULTIPLIER
     }
 
-    const x = Math.cos(angleRef.current) * planet.distance
-    const z = Math.sin(angleRef.current) * planet.distance
-
-    groupRef.current.position.x = x
-    groupRef.current.position.z = z
+    const { x, y, z } = orbitPoint(planet.distance, angleRef.current, planet, _orbit)
+    groupRef.current.position.set(x, y, z)
 
     // While a section is focused, fade out other planets that drift close to the camera
     // so they never block the view of the focused planet.
@@ -152,7 +154,7 @@ export function Planet({ planet, children }: PlanetProps) {
     groupRef.current.visible = visibilityRef.current > 0.01
     groupRef.current.scale.setScalar(Math.max(visibilityRef.current, 0.001))
 
-    planetPositions.setPosition(planet.id, { angle: angleRef.current, x, z })
+    planetPositions.setPosition(planet.id, { angle: angleRef.current, x, y, z })
 
     if (!isPaused) {
       meshRef.current.rotation.y += delta * planet.rotationSpeed
@@ -254,7 +256,8 @@ export function Planet({ planet, children }: PlanetProps) {
     return (
       <Ring
         args={[planet.size * 1.4, planet.size * 2.2, 64]}
-        rotation={[Math.PI / 2.5, 0, 0]}
+        // In the equatorial plane; the parent group applies the axial tilt
+        rotation={[Math.PI / 2, 0, 0]}
       >
         {ringTexture ? (
           <meshBasicMaterial
@@ -278,30 +281,35 @@ export function Planet({ planet, children }: PlanetProps) {
 
   return (
     <group ref={groupRef}>
-      <Sphere
-        ref={meshRef}
-        args={[planet.size, 64, 64]}
-        onPointerDown={startSpinDrag}
-        // The focused planet owns clicks on it (a moon or planet behind must not react)
-        onClick={(event) => canSpin && event.stopPropagation()}
-        onPointerOver={() => canSpin && setSceneCursor({ grabTarget: true })}
-        onPointerOut={() => setSceneCursor({ grabTarget: false })}
-      >
-        {isEarth ? (
-          <Earth radius={planet.size} fallbackColor={planet.color} />
-        ) : (
-          <meshLambertMaterial
-            key={texture ? 'textured' : 'color'}
-            onBeforeCompile={softTerminator}
-            customProgramCacheKey={softTerminatorKey}
-            map={texture}
-            color={texture ? undefined : planet.color}
-            toneMapped={false}
-          />
-        )}
-      </Sphere>
+      {/* Axial tilt: fixed in space as the planet orbits (seasons); rings and moons share it */}
+      <group rotation={[0, 0, planet.axialTilt * MathUtils.DEG2RAD]}>
+        <Sphere
+          ref={meshRef}
+          args={[planet.size, 64, 64]}
+          onPointerDown={startSpinDrag}
+          // The focused planet owns clicks on it (a moon or planet behind must not react)
+          onClick={(event) => canSpin && event.stopPropagation()}
+          onPointerOver={() => canSpin && setSceneCursor({ grabTarget: true })}
+          onPointerOut={() => setSceneCursor({ grabTarget: false })}
+        >
+          {isEarth ? (
+            <Earth radius={planet.size} fallbackColor={planet.color} />
+          ) : (
+            <meshLambertMaterial
+              key={texture ? 'textured' : 'color'}
+              onBeforeCompile={softTerminator}
+              customProgramCacheKey={softTerminatorKey}
+              map={texture}
+              color={texture ? undefined : planet.color}
+              toneMapped={false}
+            />
+          )}
+        </Sphere>
 
-      {ringComponent}
+        {ringComponent}
+
+        {children}
+      </group>
 
       {/* Generous invisible hit area so small planets are easy to hover/click (any planet but the focused one) */}
       {!isActive && (
@@ -360,8 +368,6 @@ export function Planet({ planet, children }: PlanetProps) {
           />
         </Html>
       )}
-
-      {children}
     </group>
   )
 }

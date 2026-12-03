@@ -10,8 +10,10 @@ export const ANIMATION = {
   ORBIT_SPEED_MULTIPLIER: 0.3,
   HOVER_SCALE: 1.15,
   HOVER_LERP_SPEED: 8,
-  /** Kepler-style: orbitSpeed = KEPLER_ORBIT_K / sqrt(distance). Tuned so Earth (distance 8) ≈ 0.25. */
-  KEPLER_ORBIT_K: 0.25 * Math.sqrt(8),
+  /** Earth's orbit: angular speed (before ORBIT_SPEED_MULTIPLIER) at its distance. Every other
+   *  orbit follows from Kepler's third law (angular speed ∝ distance^-1.5). */
+  EARTH_ORBIT_SPEED: 0.25,
+  EARTH_ORBIT_DISTANCE: 8,
 } as const
 
 export const Z_INDEX = {

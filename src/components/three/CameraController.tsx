@@ -117,6 +117,8 @@ export function CameraController() {
           const position = planetPositions.getPosition(currentSection)
           const x = position?.x ?? Math.cos(planet.initialAngle) * planet.distance
           const z = position?.z ?? Math.sin(planet.initialAngle) * planet.distance
+          // Inclined orbits put planets slightly above/below the reference plane
+          const y = position?.y ?? 0
           
           const distanceScale =
             size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT ? FOCUS_FRAMING.MOBILE_DISTANCE_SCALE : 1
@@ -129,10 +131,10 @@ export function CameraController() {
           const angle = Math.atan2(-z, -x) + sunAngle
           targetCamPos.current.set(
             x + Math.cos(angle) * horizontal,
-            offsetY,
+            y + offsetY,
             z + Math.sin(angle) * horizontal
           )
-          targetLookAt.current.set(x, 0, z)
+          targetLookAt.current.set(x, y, z)
         }
       }
       prevSection.current = currentSection

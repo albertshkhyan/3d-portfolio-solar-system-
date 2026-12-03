@@ -50,6 +50,14 @@ export const EARTH_TEXTURES = {
   cloudsHD: TEXTURE_URL.earthCloudsHD,
 } as const
 
+/** Earth's spin in the scene (rad/s); other planets scale by their real day length */
+const EARTH_SPIN = 0.012
+const spinSpeed = (siderealDayInEarthDays: number) => EARTH_SPIN / siderealDayInEarthDays
+
+/**
+ * Orbits: real inclination and ascending node (degrees, relative to Earth's orbit) and axial
+ * tilt; orbital speeds follow Kepler's third law from the distances (see lib/orbits).
+ */
 export const PLANETS: Planet[] = [
   {
     id: 'about',
@@ -58,8 +66,11 @@ export const PLANETS: Planet[] = [
     distance: 4,
     size: 0.4,
     color: '#8c8c8c',
-    orbitSpeed: 0.4,
-    rotationSpeed: 0.01,
+    /** Mercury: the most tilted orbit; spins once per ~59 days */
+    inclination: 7.0,
+    ascendingNode: 48.3,
+    axialTilt: 0.03,
+    rotationSpeed: spinSpeed(58.65),
     initialAngle: 0,
     cameraOffset: [2, 1, 2],
     texture: TEXTURES.mercury,
@@ -72,8 +83,11 @@ export const PLANETS: Planet[] = [
     size: 0.6,
     color: '#e6b800',
     emissive: '#ff9500',
-    orbitSpeed: 0.3,
-    rotationSpeed: 0.008,
+    /** Venus: axis flipped (177°), so it spins backwards, once per 243 days */
+    inclination: 3.39,
+    ascendingNode: 76.7,
+    axialTilt: 177.4,
+    rotationSpeed: spinSpeed(243.0),
     initialAngle: Math.PI / 3,
     cameraOffset: [3, 1.5, 3],
     texture: TEXTURES.venus,
@@ -86,8 +100,11 @@ export const PLANETS: Planet[] = [
     size: 0.65,
     color: '#4a90d9',
     emissive: '#2d5a87',
-    orbitSpeed: 0.25,
-    rotationSpeed: 0.012,
+    /** Earth: the reference plane (the ecliptic) */
+    inclination: 0,
+    ascendingNode: 0,
+    axialTilt: 23.44,
+    rotationSpeed: spinSpeed(0.997),
     initialAngle: Math.PI / 2,
     cameraOffset: [2.0, 0.9, 2.0],
     /** ~70° from the sun: mostly day side, with the terminator and city lights on one limb.
@@ -103,8 +120,10 @@ export const PLANETS: Planet[] = [
     size: 0.5,
     color: '#c1440e',
     emissive: '#8b0000',
-    orbitSpeed: 0.2,
-    rotationSpeed: 0.011,
+    inclination: 1.85,
+    ascendingNode: 49.6,
+    axialTilt: 25.19,
+    rotationSpeed: spinSpeed(1.026),
     initialAngle: Math.PI,
     cameraOffset: [4, 2, 4],
     texture: TEXTURES.mars,
@@ -117,8 +136,10 @@ export const PLANETS: Planet[] = [
     size: 1.2,
     color: '#d4a574',
     emissive: '#8b6914',
-    orbitSpeed: 0.1,
-    rotationSpeed: 0.02,
+    inclination: 1.3,
+    ascendingNode: 100.5,
+    axialTilt: 3.13,
+    rotationSpeed: spinSpeed(0.414),
     initialAngle: (4 * Math.PI) / 3,
     cameraOffset: [5, 2.5, 5],
     texture: TEXTURES.jupiter,
@@ -131,8 +152,10 @@ export const PLANETS: Planet[] = [
     size: 1.0,
     color: '#c9b896',
     emissive: '#8b7355',
-    orbitSpeed: 0.07,
-    rotationSpeed: 0.018,
+    inclination: 2.49,
+    ascendingNode: 113.7,
+    axialTilt: 26.73,
+    rotationSpeed: spinSpeed(0.444),
     initialAngle: (5 * Math.PI) / 3,
     hasRings: true,
     cameraOffset: [6, 3, 6],
@@ -147,8 +170,10 @@ export const PLANETS: Planet[] = [
     size: 0.8,
     color: '#4169e1',
     emissive: '#191970',
-    orbitSpeed: 0.05,
-    rotationSpeed: 0.015,
+    inclination: 1.77,
+    ascendingNode: 131.8,
+    axialTilt: 28.32,
+    rotationSpeed: spinSpeed(0.671),
     initialAngle: (7 * Math.PI) / 4,
     cameraOffset: [4, 2, 4],
     texture: TEXTURES.neptune,
