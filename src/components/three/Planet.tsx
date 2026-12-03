@@ -1,13 +1,69 @@
 import { useRef, useState, useMemo, useEffect } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Sphere, Html, Ring } from '@react-three/drei'
-import { DoubleSide, MathUtils } from 'three'
-import type { Mesh, Group } from 'three'
+import { DoubleSide, MathUtils, ShaderChunk, Vector3 } from 'three'
+import type { Mesh, Group, Object3D, PerspectiveCamera, WebGLProgramParametersWithUniforms } from 'three'
 import type { Planet as PlanetType } from '../../types'
 import { useAppStore, SECTIONS_ORDER, useCachedTexture } from '../../store'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PlanetTooltip } from '../ui/PlanetTooltip'
 import { ANIMATION } from '../../config/animation'
+import { SECTION_META } from '../../data/sections'
+import { Earth } from './Earth'
+import { LABEL_OFFSET, hiddenLabels } from '../../lib/labelLayout'
+import { setSceneCursor } from '../../lib/sceneCursor'
+
+/**
+ * Wrap lighting: sunlight reaches slightly past the terminator, so the warm day side fades softly
+ * into night instead of cutting off (stands in for the scattering a hard Lambert edge lacks).
+ */
+const TERMINATOR_WRAP = 0.3
+const SOFT_TERMINATOR_CHUNK = ShaderChunk.lights_lambert_pars_fragment.replace(
+  'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+  `float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + ${TERMINATOR_WRAP.toFixed(2)} ) / ${(1 + TERMINATOR_WRAP).toFixed(2)} );`,
+)
+function softTerminator(shader: WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <lights_lambert_pars_fragment>',
+    SOFT_TERMINATOR_CHUNK,
+  )
+}
+const softTerminatorKey = () => 'soft-terminator'
+
+const _hitCenter = new Vector3()
+
+/**
+ * Planet hit areas overlap where orbits crowd together (inner planets seen from afar), and R3F
+ * delivers pointer events to every object under the pointer. Each planet only reacts if its
+ * centre is the closest one to the pointer on screen, so the planet you aim at is the one you get.
+ */
+function closestPlanetHit(event: ThreeEvent<PointerEvent | MouseEvent>): Object3D | null {
+  const aspect = (event.camera as PerspectiveCamera).aspect || 1
+  let best: Object3D | null = null
+  let bestDistance = Infinity
+  for (const { object } of event.intersections) {
+    if (!object.userData.planetHitArea) continue
+    object.getWorldPosition(_hitCenter).project(event.camera)
+    const dx = (_hitCenter.x - event.pointer.x) * aspect
+    const dy = _hitCenter.y - event.pointer.y
+    const distance = dx * dx + dy * dy
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = object
+    }
+  }
+  return best
+}
+
+/** Hide planet name labels once zoomed out this far (they'd clutter the Milky Way view) */
+const LABELS_MAX_DISTANCE = 80
+/** A non-focused planet closer to the camera than size × factor + margin is faded out */
+const NEAR_CAMERA_SIZE_FACTOR = 6
+const NEAR_CAMERA_MARGIN = 2
+/** Drag-to-spin the focused planet: radians per dragged pixel, and how fast the fling decays (1/s) */
+const SPIN_PER_PX = 0.01
+const SPIN_DAMPING = 2.5
+const SPIN_MAX_VELOCITY = 12
 
 interface PlanetProps {
   planet: PlanetType
@@ -17,19 +73,45 @@ interface PlanetProps {
 export function Planet({ planet, children }: PlanetProps) {
   const groupRef = useRef<Group>(null)
   const meshRef = useRef<Mesh>(null)
+  const hitRef = useRef<Mesh>(null)
+  const labelRef = useRef<HTMLSpanElement>(null)
   const [hovered, setHovered] = useState(false)
 
-  const texture = useCachedTexture(planet.texture)
+  const isEarth = planet.name === 'Earth'
+  // Earth manages its own layered textures
+  const texture = useCachedTexture(isEarth ? undefined : planet.texture)
   const ringTexture = useCachedTexture(planet.ringTexture)
 
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
-  const isTransitioning = useAppStore((state) => state.isTransitioning)
+  const showLabel = useAppStore(
+    (state) => state.activeSection === 'overview' && state.cameraDistance < LABELS_MAX_DISTANCE
+  )
 
   const angleRef = useRef(planet.initialAngle)
   const scaleRef = useRef(1)
+  const visibilityRef = useRef(1)
 
-  const isOverview = activeSection === 'overview'
+  const isActive = activeSection === planet.id
+  const isFreeCamera = useAppStore((state) => state.isFreeCamera)
+  /** The focused planet can be spun by dragging (not in free camera, where drag orbits) */
+  const canSpin = isActive && !isFreeCamera
+
+  // Navigating can unmount the hit area under the pointer (pointerleave never fires): reset hover.
+  const [prevSection, setPrevSection] = useState(activeSection)
+  if (prevSection !== activeSection) {
+    setPrevSection(activeSection)
+    setHovered(false)
+  }
+  useEffect(() => {
+    setSceneCursor({ pointer: false, grabTarget: false })
+  }, [activeSection])
+
+  /** Fling velocity (rad/s) of the focused planet after a drag; drag state while held */
+  const spinVelocityRef = useRef(0)
+  const spinDragRef = useRef<{ lastX: number; lastTime: number } | null>(null)
+  const endSpinDragRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => endSpinDragRef.current?.(), [])
 
   useEffect(() => {
     const x = Math.cos(planet.initialAngle) * planet.distance
@@ -37,7 +119,8 @@ export function Planet({ planet, children }: PlanetProps) {
     planetPositions.setPosition(planet.id, { angle: planet.initialAngle, x, z })
   }, [planet.id, planet.initialAngle, planet.distance])
 
-  useFrame((_, delta) => {
+  useFrame(({ camera, invalidate }, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current || !meshRef.current) return
 
     const state = useAppStore.getState()
@@ -59,22 +142,111 @@ export function Planet({ planet, children }: PlanetProps) {
     groupRef.current.position.x = x
     groupRef.current.position.z = z
 
+    // While a section is focused, fade out other planets that drift close to the camera
+    // so they never block the view of the focused planet.
+    const near = planet.size * NEAR_CAMERA_SIZE_FACTOR + NEAR_CAMERA_MARGIN
+    const blocking =
+      !isOverview && !isActive && camera.position.distanceTo(groupRef.current.position) < near
+    const targetVisibility = blocking ? 0 : 1
+    visibilityRef.current = MathUtils.damp(visibilityRef.current, targetVisibility, 6, delta)
+    groupRef.current.visible = visibilityRef.current > 0.01
+    groupRef.current.scale.setScalar(Math.max(visibilityRef.current, 0.001))
+
     planetPositions.setPosition(planet.id, { angle: angleRef.current, x, z })
 
     if (!isPaused) {
       meshRef.current.rotation.y += delta * planet.rotationSpeed
     }
 
-    const targetScale = hovered && isOverview ? ANIMATION.HOVER_SCALE : 1
+    // Coast after a drag-to-spin, slowing down
+    const spinning = !spinDragRef.current && Math.abs(spinVelocityRef.current) > 0.01
+    if (spinning) {
+      meshRef.current.rotation.y += spinVelocityRef.current * delta
+      spinVelocityRef.current *= Math.exp(-SPIN_DAMPING * delta)
+    }
+
+    const targetScale = hovered && !isActive ? ANIMATION.HOVER_SCALE : 1
     scaleRef.current = MathUtils.lerp(scaleRef.current, targetScale, delta * ANIMATION.HOVER_LERP_SPEED)
     meshRef.current.scale.setScalar(scaleRef.current)
+
+    // Fade the label out while it would overlap a nearer planet's label (see LabelDeclutter)
+    const label = labelRef.current
+    if (label) {
+      const hide = hiddenLabels.has(planet.id)
+      if (label.dataset.hidden !== String(hide)) {
+        label.dataset.hidden = String(hide)
+        label.style.opacity = hide ? '0' : ''
+      }
+    }
+
+    // On-demand rendering: keep drawing until the hover scale and fade have settled
+    if (
+      spinning ||
+      Math.abs(scaleRef.current - targetScale) > 0.001 ||
+      Math.abs(visibilityRef.current - targetVisibility) > 0.005
+    ) {
+      invalidate()
+    }
   })
 
-  const handleClick = () => {
-    if (isTransitioning) return
-    if (isOverview) {
+  // Hover starts a scale animation (and mounts the tooltip): make sure a frame follows
+  const invalidate = useThree((state) => state.invalidate)
+  useEffect(() => invalidate(), [hovered, invalidate])
+
+  /** Visible (not faded out near the camera) and the closest planet to the pointer */
+  const isAimedAt = (event: ThreeEvent<PointerEvent | MouseEvent>) =>
+    Boolean(groupRef.current?.visible) && closestPlanetHit(event) === hitRef.current
+
+  // In the overview and inside sections alike: click any other planet to fly straight to it
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    if (!isActive && isAimedAt(event)) {
       setActiveSection(planet.id)
     }
+  }
+
+  const startSpinDrag = (event: ThreeEvent<PointerEvent>) => {
+    if (!canSpin || !meshRef.current) return
+    event.stopPropagation()
+    spinDragRef.current = { lastX: event.nativeEvent.clientX, lastTime: performance.now() }
+    spinVelocityRef.current = 0
+    setSceneCursor({ dragging: true })
+
+    const onMove = (e: PointerEvent) => {
+      const drag = spinDragRef.current
+      const mesh = meshRef.current
+      if (!drag || !mesh) return
+      const now = performance.now()
+      const angle = (e.clientX - drag.lastX) * SPIN_PER_PX
+      mesh.rotation.y += angle
+      // Smoothed velocity so a quick flick keeps the planet coasting after release
+      const instant = (angle / Math.max(now - drag.lastTime, 1)) * 1000
+      spinVelocityRef.current = MathUtils.clamp(
+        spinVelocityRef.current * 0.6 + instant * 0.4,
+        -SPIN_MAX_VELOCITY,
+        SPIN_MAX_VELOCITY
+      )
+      drag.lastX = e.clientX
+      drag.lastTime = now
+      invalidate()
+    }
+    const onUp = () => {
+      const drag = spinDragRef.current
+      // Holding still before release means "stop", not "fling"
+      if (drag && performance.now() - drag.lastTime > 80) spinVelocityRef.current = 0
+      endSpinDragRef.current?.()
+      invalidate()
+    }
+    endSpinDragRef.current = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      spinDragRef.current = null
+      endSpinDragRef.current = null
+      setSceneCursor({ dragging: false })
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
 
   const ringComponent = useMemo(() => {
@@ -109,27 +281,72 @@ export function Planet({ planet, children }: PlanetProps) {
       <Sphere
         ref={meshRef}
         args={[planet.size, 64, 64]}
-        onClick={handleClick}
-        onPointerEnter={() => {
-          setHovered(true)
-          document.body.style.cursor = isOverview ? 'pointer' : 'default'
-        }}
-        onPointerLeave={() => {
-          setHovered(false)
-          document.body.style.cursor = 'default'
-        }}
+        onPointerDown={startSpinDrag}
+        // The focused planet owns clicks on it (a moon or planet behind must not react)
+        onClick={(event) => canSpin && event.stopPropagation()}
+        onPointerOver={() => canSpin && setSceneCursor({ grabTarget: true })}
+        onPointerOut={() => setSceneCursor({ grabTarget: false })}
       >
-        <meshBasicMaterial
-          key={texture ? 'textured' : 'color'}
-          map={texture}
-          color={texture ? undefined : planet.color}
-          toneMapped={false}
-        />
+        {isEarth ? (
+          <Earth radius={planet.size} fallbackColor={planet.color} />
+        ) : (
+          <meshLambertMaterial
+            key={texture ? 'textured' : 'color'}
+            onBeforeCompile={softTerminator}
+            customProgramCacheKey={softTerminatorKey}
+            map={texture}
+            color={texture ? undefined : planet.color}
+            toneMapped={false}
+          />
+        )}
       </Sphere>
 
       {ringComponent}
 
-      {hovered && isOverview && (
+      {/* Generous invisible hit area so small planets are easy to hover/click (any planet but the focused one) */}
+      {!isActive && (
+        <mesh
+          ref={hitRef}
+          userData={{ planetHitArea: true }}
+          onClick={handleClick}
+          onPointerMove={(event) => {
+            const aimed = isAimedAt(event)
+            setHovered(aimed)
+            setSceneCursor({ pointer: aimed })
+          }}
+          onPointerLeave={() => {
+            setHovered(false)
+            setSceneCursor({ pointer: false })
+          }}
+        >
+          <sphereGeometry args={[Math.max(planet.size * 1.6, 0.9), 16, 16]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
+
+      {showLabel && !hovered && (
+        <Html
+          position={[0, -(planet.size + LABEL_OFFSET), 0]}
+          center
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <span
+            ref={labelRef}
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none
+                       transition-opacity duration-200 bg-surface/80 border border-line text-[11px] font-medium text-ink-2"
+            aria-hidden="true"
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ background: SECTION_META[planet.id].color }}
+            />
+            {SECTION_META[planet.id].label}
+          </span>
+        </Html>
+      )}
+
+      {hovered && !isActive && (
         <Html
           position={[0, planet.size + 0.8, 0]}
           center

@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import type { Group } from 'three'
 import type { Skill } from '../../types'
+import { ANIMATION, GALAXY } from '../../config/animation'
 import { useAppStore } from '../../store'
 
 interface AsteroidProps {
@@ -11,56 +12,42 @@ interface AsteroidProps {
   total: number
 }
 
-const skillIconMap: Record<string, string> = {
-  'React': 'react',
-  'Next.js': 'nextjs',
-  'TypeScript': 'ts',
-  'React Native': 'react',
-  'Node.js': 'nodejs',
-  'Nest.js': 'nestjs',
-  'Docker': 'docker',
-  'AWS': 'aws',
-  'PostgreSQL': 'postgres',
-  'MongoDB': 'mongodb',
-  'Redis': 'redis',
-  'GraphQL': 'graphql',
-  'Tailwind': 'tailwind',
-  'Three.js': 'threejs',
-  'Git': 'git',
-  'CI/CD': 'githubactions',
-}
-
 const categoryRings: Record<Skill['category'], number> = {
   frontend: 1.2,
-  backend: 1.6,
-  mobile: 2.0,
-  devops: 2.4,
-  database: 2.8,
+  mobile: 1.52,
+  backend: 1.84,
+  database: 2.16,
+  testing: 2.48,
+  devops: 2.8,
 }
 
 export function Asteroid({ skill, index, total }: AsteroidProps) {
   const groupRef = useRef<Group>(null)
-  const [hovered, setHovered] = useState(false)
 
-  const { activeSection } = useAppStore()
-  const isSkillsActive = activeSection === 'skills'
+  const isSkillsActive = useAppStore((state) => state.activeSection === 'skills')
+  // Highlighted from either side: hovering this asteroid, or its badge in the Skills panel
+  const hovered = useAppStore((state) => state.highlightedSkill === skill.name)
+  const setHighlightedSkill = useAppStore((state) => state.setHighlightedSkill)
+  // Fixed-size HTML icons don't shrink with distance: hide them once zoomed out
+  const tooFar = useAppStore((state) => state.cameraDistance > GALAXY.SKILL_ICONS_MAX_DISTANCE)
 
   const orbitRadius = categoryRings[skill.category]
   const baseAngle = (index / total) * Math.PI * 2
   
   const angleRef = useRef(baseAngle)
 
-  const iconId = skillIconMap[skill.name] || 'javascript'
-  const iconUrl = `https://skillicons.dev/icons?i=${iconId}`
+  // No icon on the service → neutral initial (never a wrong logo)
+  const iconUrl = skill.icon ? `https://skillicons.dev/icons?i=${skill.icon}` : null
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current) return
 
-    const isPaused = useAppStore.getState().isPaused
+    const state = useAppStore.getState()
 
-    if (!isPaused) {
+    if (!state.isPaused) {
       const speedMultiplier = isSkillsActive ? 0.03 : 0.1
-      const currentSpeed = hovered ? 0 : speedMultiplier
+      const currentSpeed = state.highlightedSkill === skill.name ? 0 : speedMultiplier
       angleRef.current += delta * currentSpeed
     }
 
@@ -73,6 +60,8 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   })
 
   const size = isSkillsActive ? 12 : 8
+
+  if (tooFar) return <group ref={groupRef} />
 
   return (
     <group ref={groupRef}>
@@ -89,35 +78,50 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
           style={{
             width: `${size}px`,
             height: `${size}px`,
-            cursor: 'pointer',
+            cursor: 'default',
             transition: 'transform 0.2s ease, filter 0.2s ease',
             transform: hovered ? 'scale(1.25)' : 'scale(1)',
             filter: hovered ? 'drop-shadow(0 0 12px rgba(255,255,255,0.8))' : 'none',
           }}
-          onMouseEnter={() => {
-            setHovered(true)
-            document.body.style.cursor = 'pointer'
-          }}
+          onMouseEnter={() => setHighlightedSkill(skill.name)}
           onMouseLeave={() => {
-            setHovered(false)
-            document.body.style.cursor = 'default'
+            if (useAppStore.getState().highlightedSkill === skill.name) setHighlightedSkill(null)
           }}
         >
-          <img
-            src={iconUrl}
-            alt={skill.name}
-            width={size}
-            height={size}
-            style={{
-              display: 'block',
-              borderRadius: '2px',
-              width: '100%',
-              height: '100%',
-            }}
-            draggable={false}
-            onLoad={() => console.log(`[Skill] Icon loaded: ${skill.name}`)}
-            onError={() => console.error(`[Skill] Icon failed: ${skill.name}`)}
-          />
+          {iconUrl ? (
+            <img
+              src={iconUrl}
+              alt={skill.name}
+              width={size}
+              height={size}
+              style={{
+                display: 'block',
+                borderRadius: '2px',
+                width: '100%',
+                height: '100%',
+              }}
+              draggable={false}
+            />
+          ) : (
+            <span
+              aria-label={skill.name}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100%',
+                borderRadius: '2px',
+                background: '#2a2b2f',
+                color: '#eceae4',
+                fontSize: `${Math.round(size * 0.62)}px`,
+                fontWeight: 600,
+                lineHeight: 1,
+              }}
+            >
+              {skill.name.charAt(0)}
+            </span>
+          )}
         </div>
       </Html>
 

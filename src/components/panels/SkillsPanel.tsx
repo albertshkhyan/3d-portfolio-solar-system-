@@ -5,27 +5,29 @@ import { SkillBadge } from '../ui/SkillBadge'
 import { SKILLS } from '../../data/portfolio'
 import { PANEL_PADDING, staggerContainer, fadeInUp, scaleIn } from './shared'
 
-const CATEGORIES = ['frontend', 'backend', 'mobile', 'devops', 'database'] as const
+const CATEGORIES = ['frontend', 'mobile', 'backend', 'database', 'testing', 'devops'] as const
 
 const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
   frontend: 'Frontend',
   backend: 'Backend',
   mobile: 'Mobile',
   devops: 'DevOps',
-  database: 'Database',
+  database: 'Data',
+  testing: 'Testing',
 }
 
 const CATEGORY_DOT_COLORS: Record<(typeof CATEGORIES)[number], string> = {
-  frontend: 'bg-blue-500 shadow-blue-500/50',
-  backend: 'bg-emerald-500 shadow-emerald-500/50',
-  mobile: 'bg-amber-400 shadow-amber-400/50',
-  devops: 'bg-orange-500 shadow-orange-500/50',
-  database: 'bg-pink-500 shadow-pink-500/50',
+  frontend: 'bg-cat-frontend',
+  backend: 'bg-cat-backend',
+  mobile: 'bg-cat-mobile',
+  devops: 'bg-cat-devops',
+  database: 'bg-cat-database',
+  testing: 'bg-cat-testing',
 }
 
 export function SkillsPanel() {
   return (
-    <GlassPanel className={`${PANEL_PADDING} max-w-lg`}>
+    <GlassPanel className={`${PANEL_PADDING} max-w-lg max-h-[75vh] overflow-y-auto`}>
       <motion.section
         variants={staggerContainer}
         initial="hidden"
@@ -53,12 +55,12 @@ export function SkillsPanel() {
               >
                 <div className="flex items-center gap-2.5 mb-2.5">
                   <span
-                    className={`w-2 h-2 rounded-full shadow-lg ${CATEGORY_DOT_COLORS[category]}`}
+                    className={`w-2 h-2 rounded-full ${CATEGORY_DOT_COLORS[category]}`}
                     aria-hidden="true"
                   />
                   <h3
                     id={`category-${category}`}
-                    className="text-[13px] font-semibold text-white uppercase tracking-wider"
+                    className="label !text-ink-2"
                   >
                     {CATEGORY_LABELS[category]}
                   </h3>

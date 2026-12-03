@@ -29,11 +29,10 @@ export function DevOpsPanel() {
               key={tool.name}
               variants={scaleIn}
               custom={index}
-              whileHover={{ scale: 1.02 }}
               className="p-4 glass-card"
             >
-              <h3 className="card-title text-orange-300 mb-1">{tool.name}</h3>
-              <p className="text-[12px] text-zinc-400 leading-relaxed">{tool.description}</p>
+              <h3 className="card-title text-ink mb-1">{tool.name}</h3>
+              <p className="text-[12px] text-ink-2 leading-relaxed">{tool.description}</p>
             </motion.li>
           ))}
         </ul>

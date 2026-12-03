@@ -26,11 +26,18 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Cache original textures
+        uses: actions/cache@v4
+        with:
+          path: .texture-cache
+          key: textures-${{ hashFiles('src/data/textureSources.ts') }}
+          restore-keys: textures-
 
       - name: Run lint
         run: npm run lint

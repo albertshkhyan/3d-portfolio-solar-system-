@@ -1,0 +1,38 @@
+import { motion } from 'framer-motion'
+import { Sparkles, Home } from 'lucide-react'
+import { useAppStore } from '../../store'
+import { CAMERA } from '../../config/animation'
+
+/** Top-right toggle between the solar system and the zoomed-out Milky Way view. */
+export function MilkyWayToggle() {
+  const inMilkyWayRange = useAppStore(
+    (state) => state.cameraDistance >= CAMERA.MILKY_WAY_THRESHOLD
+  )
+  const canControlView = useAppStore(
+    (state) => state.activeSection === 'overview' || state.isFreeCamera
+  )
+  const setZoomIntent = useAppStore((state) => state.setZoomIntent)
+
+  if (!canControlView) return null
+
+  return (
+    <motion.button
+      type="button"
+      onClick={() => setZoomIntent(inMilkyWayRange ? 'reset' : 'milky-way')}
+      className="fixed top-8 right-8 z-40 flex items-center gap-2 h-10 px-3.5 glass-panel !rounded-xl text-[13px] font-medium text-ink-2 hover:text-ink hover:!border-line-strong transition-colors"
+      aria-label={inMilkyWayRange ? 'Back to solar system' : 'Zoom out to the Milky Way'}
+    >
+      {inMilkyWayRange ? (
+        <>
+          <Home size={16} aria-hidden />
+          <span className="hidden sm:inline">Solar system</span>
+        </>
+      ) : (
+        <>
+          <Sparkles size={16} aria-hidden />
+          <span className="hidden sm:inline">Milky Way</span>
+        </>
+      )}
+    </motion.button>
+  )
+}
