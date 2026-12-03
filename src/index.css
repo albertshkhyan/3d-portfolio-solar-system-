@@ -355,3 +355,87 @@ body {
 .mobile-sheet [data-planet-image] {
   display: none;
 }
+
+/* --- "Watch as an alien" binocular viewer ------------------------------------------------------ */
+
+/* 16:9 frame that covers the viewport (like object-fit: cover), so the scene layers stay aligned */
+.alien-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 177.78vh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.alien-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+
+.alien-layer {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.alien-trex-wrap {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform-origin: 50% 80%;
+  will-change: transform, opacity;
+}
+
+.alien-trex {
+  position: absolute;
+  width: 31.25%;
+  left: 33%;
+  bottom: 19.8%;
+  transform-origin: 50% 100%;
+}
+
+.alien-hud {
+  position: absolute;
+  font: 500 12px/1.5 var(--font-mono);
+  color: var(--color-accent);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px #000;
+  pointer-events: none;
+}
+
+.alien-hud b {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Phones: both HUD corners have to fit on one row */
+@media (max-width: 480px) {
+  .alien-hud {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+}
+
+.alien-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(0 0 0 / 0.65);
+  color: var(--color-ink);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color var(--transition-fast) var(--ease-out);
+}
+
+.alien-btn:hover {
+  border-color: var(--color-accent);
+}

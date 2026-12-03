@@ -70,6 +70,8 @@ export function SolarSystem() {
   // Orbits running → continuous frames. Paused → render only when something changes (camera
   // flights, damping, hover, texture loads…), so a still scene costs ~nothing (battery, heat, fans).
   const isPaused = useAppStore((state) => state.isPaused)
+  // Fully covered by the alien viewer (which has its own small canvas): don't draw at all
+  const isHidden = useAppStore((state) => state.alienViewOpen)
   const maxDpr = isMobile ? 1.5 : 2
 
   return (
@@ -81,7 +83,7 @@ export function SolarSystem() {
           near: CAMERA.NEAR,
           far: CAMERA.FAR,
         }}
-        frameloop={isPaused ? 'demand' : 'always'}
+        frameloop={isHidden ? 'never' : isPaused ? 'demand' : 'always'}
         dpr={[1, maxDpr]}
         gl={{ antialias: true }}
       >

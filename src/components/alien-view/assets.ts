@@ -1,0 +1,31 @@
+import skyUrl from '../../assets/alien-view/scene-1-sky.webp'
+import farUrl from '../../assets/alien-view/scene-2-far.webp'
+import midUrl from '../../assets/alien-view/scene-3-mid.webp'
+import trexUrl from '../../assets/alien-view/scene-4-trex.webp'
+import foregroundUrl from '../../assets/alien-view/scene-5-foreground.webp'
+import cloudsUrl from '../../assets/alien-view/clouds-flythrough.webp'
+import maskUrl from '../../assets/alien-view/binocular-mask.webp'
+import reticleUrl from '../../assets/alien-view/binocular-reticle.webp'
+
+/** Art for the "Watch as an alien" viewer (Earth itself is rendered from the planet textures) */
+export const ALIEN_ART = {
+  sky: skyUrl,
+  far: farUrl,
+  mid: midUrl,
+  trex: trexUrl,
+  foreground: foregroundUrl,
+  clouds: cloudsUrl,
+  mask: maskUrl,
+  reticle: reticleUrl,
+}
+
+export const ALIEN_ART_URLS = Object.values(ALIEN_ART)
+
+/** Warm the browser cache before the viewer opens (called when its button appears) */
+export function preloadAlienArt() {
+  for (const src of ALIEN_ART_URLS) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = src
+  }
+}
