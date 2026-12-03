@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useAppStore } from '../../store'
 import { GALAXY } from '../../config/animation'
 import { AlienIcon } from './AlienIcon'
-import { preloadAlienArt } from '../alien-view/assets'
+import { preloadAlienArt, preloadAlienScene3d } from '../alien-view/assets'
 
 /**
  * Scale context + required image credit, shown while the galaxy view is up, with the
@@ -18,6 +18,7 @@ export function GalaxyCaption() {
     if (!visible) return
     void import('../alien-view/AlienView')
     preloadAlienArt()
+    preloadAlienScene3d()
   }, [visible])
 
   return (

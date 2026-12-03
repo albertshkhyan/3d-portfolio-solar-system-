@@ -38,8 +38,8 @@ export function latLonToXYZ(lat: number, lon: number): [number, number, number] 
   return [-Math.cos(phi) * Math.cos(la), Math.sin(la), Math.sin(phi) * Math.cos(la)]
 }
 
-/** The scene art is 1920×1080, laid out like `object-fit: cover` */
-export const coverScale = (vw: number, vh: number) => Math.max(vw / 1920, vh / 1080)
+/** Close-up globe size relative to the whole-Earth view (matches the original desktop framing) */
+const CLOSE_UP_ZOOM = 6.5
 
 export interface EarthPose {
   /** On-screen diameter of the globe, CSS px */
@@ -53,9 +53,10 @@ export interface EarthPose {
 }
 
 export function earthPose(t: number, vw: number, vh: number): EarthPose {
-  // Whole Earth fills the lens, and the close-up where the surface spans several screens
+  // Whole Earth fills the lens; the close-up is a fixed multiple of that, so every screen shape
+  // gets the same magnification (sizing it to the 16:9 scene over-zoomed tall phone screens)
   const full = Math.min(vw, vh) * 0.79
-  const close = 5280 * coverScale(vw, vh)
+  const close = full * CLOSE_UP_ZOOM
 
   // 1) Tiny dot → whole Earth (exponential, which reads as optics)
   const a = easeInOutCubic(seg(t, 0.3, T.appear + 1.4))

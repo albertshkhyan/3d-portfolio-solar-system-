@@ -7,6 +7,9 @@ import tailwindcss from '@tailwindcss/vite'
  * copy change only invalidates the small app chunk: returning visitors keep three.js etc. cached.
  */
 const VENDOR_CHUNKS: Record<string, RegExp> = {
+  // three's addons (glTF loader, post-processing) are only used by the alien view's 3D finale:
+  // their own chunk keeps them off the first page load
+  'three-addons': /node_modules\/three\/examples\//,
   three: /node_modules\/three\//,
   r3f: /node_modules\/(@react-three|three-stdlib|troika-|camera-controls|maath|meshline|suspend-react|its-fine|zustand)/,
   react: /node_modules\/(react|react-dom|scheduler)\//,

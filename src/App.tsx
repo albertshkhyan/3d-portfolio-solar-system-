@@ -18,6 +18,7 @@ import { HeroHeader } from './components/ui/HeroHeader'
 import { MilkyWayToggle } from './components/ui/MilkyWayToggle'
 import { GalaxyCaption } from './components/ui/GalaxyCaption'
 import { WarpOverlay } from './components/ui/WarpOverlay'
+import { preloadAlienScene3d } from './components/alien-view/assets'
 
 /** Loaded on first use: the binocular sequence and its art aren't needed for the main scene */
 const AlienView = lazy(() => import('./components/alien-view/AlienView'))
@@ -126,10 +127,18 @@ function SkipToContent() {
   )
 }
 
+/** Once the page has settled, fetch the alien view's T. rex model so its 3D finale is ready in time */
+const PRELOAD_3D_DELAY_MS = 3000
+
 function MainView() {
   useKeyboardNavigation()
   useUrlSync()
   const { isMobile } = useViewport()
+
+  useEffect(() => {
+    const timer = setTimeout(preloadAlienScene3d, PRELOAD_3D_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   return (
     <>
