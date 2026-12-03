@@ -37,7 +37,7 @@ export const EARTH_TEXTURES = {
   normal: TEXTURE_URL.earthNormal,
   /** Ocean mask (white = water) for sun glint */
   specular: TEXTURE_URL.earthSpecular,
-  /** Cloud coverage 2K (~0.4 MB): used until/unless the HD layer is loaded */
+  /** Cloud coverage 2K (~0.4 MB): used until/unless the HD layer is loaded (never on mobile) */
   clouds: TEXTURE_URL.earthClouds,
   /** Cloud coverage 4K (~1.3 MB): desktop only, fetched when the Earth section is opened */
   cloudsHD: TEXTURE_URL.earthCloudsHD,

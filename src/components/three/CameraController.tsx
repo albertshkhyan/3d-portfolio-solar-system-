@@ -19,6 +19,10 @@ const _sunPos = new Vector3(0, 0, 0)
 const SPHERICAL_EPSILON = 0.001
 /** Minimum change (screen %) before the sun overlay position is written to the store */
 const SUN_POSITION_EPSILON = 0.05
+/** Squared distance below which the guided camera counts as arrived (stops requesting frames) */
+const SETTLE_EPSILON_SQ = 1e-6
+/** View-offset difference (px) below which panel framing counts as settled */
+const FRAMING_EPSILON_PX = 0.5
 
 export function CameraController() {
   const controlsRef = useRef<OrbitControlsType>(null)
@@ -45,7 +49,8 @@ export function CameraController() {
   const isOverview = activeSection === 'overview'
   const controlsEnabled = isOverview || isFreeCamera
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     const state = useAppStore.getState()
     const currentSection = state.activeSection
     const currentIsFreeCamera = state.isFreeCamera
@@ -183,6 +188,7 @@ export function CameraController() {
       controls.update()
     }
     // Frame the focused planet in the part of the screen the panel doesn't cover
+    let framingSettled: boolean
     {
       const isSheetLayout = size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT
       const railSpace =
@@ -198,6 +204,9 @@ export function CameraController() {
       const offset = viewOffset.current
       offset.x = MathUtils.damp(offset.x, targetX, FOCUS_FRAMING.DAMPING, delta)
       offset.y = MathUtils.damp(offset.y, targetY, FOCUS_FRAMING.DAMPING, delta)
+      framingSettled =
+        Math.abs(offset.x - targetX) < FRAMING_EPSILON_PX &&
+        Math.abs(offset.y - targetY) < FRAMING_EPSILON_PX
       const perspective = camera as PerspectiveCamera
       if (Math.abs(offset.x) < 0.5 && Math.abs(offset.y) < 0.5) {
         if (perspective.view?.enabled) perspective.clearViewOffset()
@@ -206,6 +215,15 @@ export function CameraController() {
         perspective.setViewOffset(size.width, size.height, offset.x, offset.y, size.width, size.height)
       }
     }
+
+    // On-demand rendering (orbits paused): keep requesting frames until every motion has settled
+    const cameraMoving =
+      zoomToDistanceRef.current != null ||
+      resetAnimationRef.current != null ||
+      (!currentIsFreeCamera &&
+        (camera.position.distanceToSquared(targetCamPos.current) > SETTLE_EPSILON_SQ ||
+          currentLookAt.current.distanceToSquared(targetLookAt.current) > SETTLE_EPSILON_SQ))
+    if (cameraMoving || !framingSettled) invalidate()
 
     // Publish camera state to the store only when it actually changes, so React
     // subscribers don't re-render every frame.

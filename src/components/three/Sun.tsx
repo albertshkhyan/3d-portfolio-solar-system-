@@ -4,7 +4,8 @@ import { Sphere } from '@react-three/drei'
 import type { Mesh } from 'three'
 import { AdditiveBlending } from 'three'
 import { TEXTURES } from '../../data/portfolio'
-import { useCachedTexture } from '../../store'
+import { useAppStore, useCachedTexture } from '../../store'
+import { ANIMATION } from '../../config/animation'
 
 /** Lit-side brightness relative to the texture's albedo */
 const SUNLIGHT_STRENGTH = 1.15
@@ -18,7 +19,10 @@ export function Sun() {
   
   const texture = useCachedTexture(TEXTURES.sun)
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    // Respect "pause" like the orbits do (also lets a paused scene stop rendering entirely)
+    if (useAppStore.getState().isPaused) return
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (meshRef.current) {
       meshRef.current.rotation.y += delta * 0.05
     }

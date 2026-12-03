@@ -11,6 +11,9 @@ import { Asteroid } from './Asteroid'
 import { PLANETS, PROJECTS, SKILLS } from '../../data/portfolio'
 import { CAMERA, FOG } from '../../config/animation'
 import { useViewport } from '../../hooks/useViewport'
+import { useAppStore } from '../../store'
+import { DemandRenderer } from './DemandRenderer'
+import { AdaptiveResolution } from './AdaptiveResolution'
 
 function Scene() {
   return (
@@ -41,6 +44,7 @@ function Scene() {
       <StarField />
       <DistanceFog />
       <CameraController />
+      <DemandRenderer />
     </>
   )
 }
@@ -56,6 +60,10 @@ function Loader() {
 
 export function SolarSystem() {
   const { isMobile } = useViewport()
+  // Orbits running → continuous frames. Paused → render only when something changes (camera
+  // flights, damping, hover, texture loads…), so a still scene costs ~nothing (battery, heat, fans).
+  const isPaused = useAppStore((state) => state.isPaused)
+  const maxDpr = isMobile ? 1.5 : 2
 
   return (
     <div className="absolute inset-0 w-full h-full">
@@ -66,11 +74,13 @@ export function SolarSystem() {
           near: CAMERA.NEAR,
           far: CAMERA.FAR,
         }}
-        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        frameloop={isPaused ? 'demand' : 'always'}
+        dpr={[1, maxDpr]}
         gl={{ antialias: true }}
       >
         <color attach="background" args={['#050510']} />
         <fog attach="fog" args={['#050510', FOG.DENSE_NEAR, FOG.DENSE_FAR]} />
+        <AdaptiveResolution maxDpr={maxDpr} />
         <Suspense fallback={<Loader />}>
           <Scene />
         </Suspense>

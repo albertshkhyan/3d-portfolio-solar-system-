@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sphere, Html } from '@react-three/drei'
 import type { Mesh } from 'three'
 import type { Project } from '../../types'
+import { ANIMATION } from '../../config/animation'
 import { useAppStore, useCachedTexture } from '../../store'
 import { TEXTURES } from '../../data/portfolio'
 
@@ -27,7 +28,8 @@ export function Moon({ project, index }: MoonProps) {
 
   const isProjectsActive = activeSection === 'projects'
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current || !meshRef.current) return
 
     const isPaused = useAppStore.getState().isPaused

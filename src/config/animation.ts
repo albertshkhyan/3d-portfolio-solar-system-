@@ -3,6 +3,11 @@ export const ANIMATION = {
   /** Duration (seconds) to lerp camera back to overview when user clicks "Solar system" */
   RESET_ANIMATION_DURATION: 0.8,
   LERP_FACTOR: 0.05,
+  /**
+   * Largest frame step (s) animations integrate. With on-demand rendering, the first frame after an
+   * idle period reports the whole idle time as its delta; clamping keeps things from jumping.
+   */
+  MAX_FRAME_DELTA: 0.1,
   ORBIT_SPEED_MULTIPLIER: 0.3,
   HOVER_SCALE: 1.15,
   HOVER_LERP_SPEED: 8,

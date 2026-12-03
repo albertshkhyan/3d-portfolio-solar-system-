@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import type { Group } from 'three'
 import type { Skill } from '../../types'
+import { ANIMATION } from '../../config/animation'
 import { useAppStore } from '../../store'
 
 interface AsteroidProps {
@@ -53,7 +54,8 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
   const iconId = skillIconMap[skill.name] || 'javascript'
   const iconUrl = `https://skillicons.dev/icons?i=${iconId}`
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current) return
 
     const isPaused = useAppStore.getState().isPaused

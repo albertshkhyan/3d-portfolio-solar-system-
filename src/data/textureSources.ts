@@ -9,6 +9,11 @@
  *
  * Changing a source's url/width/quality changes its output filename (content-addressed), so
  * browsers and the persistent texture cache never serve a stale version.
+ *
+ * GPU memory, not download size, is what limits phones: a texture is uploaded uncompressed
+ * (width × height × 4 bytes, +33% mipmaps), so a 4096×2048 map costs ~43 MB of VRAM and a
+ * 2048×1024 map ~11 MB. Sources with `mobileWidth` also get a smaller "mobile" variant, used on
+ * phones/tablets/low-memory devices (see src/data/textures.ts).
  */
 
 export type TextureKind = 'color' | 'data'
@@ -18,6 +23,8 @@ export interface TextureSource {
   url: string
   /** Output width in px (2:1 equirectangular maps); never upscaled */
   width: number
+  /** Width of the optional mobile variant (low-memory devices) */
+  mobileWidth?: number
   /** WebP quality (0–100) */
   quality: number
   /**
@@ -33,21 +40,21 @@ const THREE_EXAMPLES = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r170/example
 const GLOBE_GL = 'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/example/'
 
 export const TEXTURE_SOURCES = {
-  sun: { url: `${ARTASTRA}sun.jpg`, width: 2048, quality: 80 },
-  mercury: { url: `${ARTASTRA}2k_mercury.jpg`, width: 2048, quality: 80 },
-  venus: { url: `${ARTASTRA}4k_venus_atmosphere.jpg`, width: 2048, quality: 80 },
-  mars: { url: `${ARTASTRA}mars.jpg`, width: 2048, quality: 82 },
-  jupiter: { url: `${ARTASTRA}jupiter.jpg`, width: 2048, quality: 82 },
-  saturn: { url: `${ARTASTRA}8k_saturn.jpg`, width: 2048, quality: 82 },
-  saturnRing: { url: `${ARTASTRA}saturn_rings_black2.png`, width: 2048, quality: 85 },
-  neptune: { url: `${ARTASTRA}2k_neptune.jpg`, width: 2048, quality: 80 },
-  moon: { url: `${THREE_EXAMPLES}moon_1024.jpg`, width: 1024, quality: 80 },
+  sun: { url: `${ARTASTRA}sun.jpg`, width: 2048, mobileWidth: 1024, quality: 80 },
+  mercury: { url: `${ARTASTRA}2k_mercury.jpg`, width: 2048, mobileWidth: 1024, quality: 80 },
+  venus: { url: `${ARTASTRA}4k_venus_atmosphere.jpg`, width: 2048, mobileWidth: 1024, quality: 80 },
+  mars: { url: `${ARTASTRA}mars.jpg`, width: 2048, mobileWidth: 1024, quality: 82 },
+  jupiter: { url: `${ARTASTRA}jupiter.jpg`, width: 2048, mobileWidth: 1024, quality: 82 },
+  saturn: { url: `${ARTASTRA}8k_saturn.jpg`, width: 2048, mobileWidth: 1024, quality: 82 },
+  saturnRing: { url: `${ARTASTRA}saturn_rings_black2.png`, width: 2048, quality: 85 }, // source is 1024² already
+  neptune: { url: `${ARTASTRA}2k_neptune.jpg`, width: 2048, mobileWidth: 1024, quality: 80 },
+  moon: { url: `${THREE_EXAMPLES}moon_1024.jpg`, width: 1024, mobileWidth: 512, quality: 80 },
 
-  /** NASA Blue Marble: kept at 4K, Earth is the hero close-up */
-  earthDay: { url: `${THREE_GLOBE}earth-blue-marble.jpg`, width: 4096, quality: 85 },
-  earthNight: { url: `${THREE_GLOBE}earth-night.jpg`, width: 4096, quality: 78 },
+  /** NASA Blue Marble: 4K on desktop (Earth is the hero close-up), 2K on mobile */
+  earthDay: { url: `${THREE_GLOBE}earth-blue-marble.jpg`, width: 4096, mobileWidth: 2048, quality: 85 },
+  earthNight: { url: `${THREE_GLOBE}earth-night.jpg`, width: 4096, mobileWidth: 2048, quality: 78 },
   /** Data maps: higher quality, lossy artifacts show up as lighting noise */
-  earthNormal: { url: `${ARTASTRA}earth_normal_2048.jpg`, width: 2048, quality: 92 },
+  earthNormal: { url: `${ARTASTRA}earth_normal_2048.jpg`, width: 2048, mobileWidth: 1024, quality: 92 },
   earthSpecular: { url: `${THREE_EXAMPLES}earth_specular_2048.jpg`, width: 1024, quality: 85 },
   /** Clouds for everyone (2K from the 4K source), and 4K for desktop close-ups */
   earthClouds: { url: `${GLOBE_GL}clouds/clouds.png`, width: 2048, quality: 85, flattenAlpha: true },
@@ -69,9 +76,27 @@ function fnv1a(input: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0')
 }
 
-/** Content-addressed output filename, e.g. `mars.3f9a12c0.webp` */
-export function optimizedTextureFileName(key: TextureKey): string {
+export type TextureVariant = 'full' | 'mobile'
+
+/** Variants generated for a texture: always `full`, plus `mobile` when `mobileWidth` is set */
+export function textureVariants(key: TextureKey): TextureVariant[] {
   const source: TextureSource = TEXTURE_SOURCES[key]
-  const { url, width, quality, flattenAlpha = false } = source
-  return `${key}.${fnv1a(`${url}|${width}|${quality}|${flattenAlpha}|webp`)}.webp`
+  return source.mobileWidth ? ['full', 'mobile'] : ['full']
+}
+
+/** Output width of a variant */
+export function textureVariantWidth(key: TextureKey, variant: TextureVariant): number {
+  const source: TextureSource = TEXTURE_SOURCES[key]
+  const width = variant === 'mobile' ? source.mobileWidth : source.width
+  if (width === undefined) throw new Error(`Texture "${key}" has no ${variant} variant`)
+  return width
+}
+
+/** Content-addressed output filename, e.g. `mars.3f9a12c0.webp` / `mars.mobile.0b7e44d1.webp` */
+export function optimizedTextureFileName(key: TextureKey, variant: TextureVariant = 'full'): string {
+  const source: TextureSource = TEXTURE_SOURCES[key]
+  const { url, quality, flattenAlpha = false } = source
+  const width = textureVariantWidth(key, variant)
+  const suffix = variant === 'mobile' ? '.mobile' : ''
+  return `${key}${suffix}.${fnv1a(`${url}|${width}|${quality}|${flattenAlpha}|webp`)}.webp`
 }

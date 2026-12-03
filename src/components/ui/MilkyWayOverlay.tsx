@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { useAppStore } from '../../store'
 import { CAMERA, Z_INDEX } from '../../config/animation'
-import milkyWayUrl from '../../assets/milky_way.png'
+import milkyWayUrl from '../../assets/milky_way.webp'
 import sunGlowUrl from '../../assets/sun.webp'
 
 /** Screen offset (%) for sun overlay relative to projected 3D position */
@@ -65,6 +66,12 @@ export function MilkyWayOverlay() {
   const blurPx = getOverlayBlur(cameraDistance)
   /** Only expose the interactive sun label once the overlay is actually visible */
   const showSunButton = opacity > 0.05 && sunOverlayPosition.visible
+
+  // The image is only needed once the visitor zooms out far enough: fetch it then, not on page load.
+  // Latched so fading back out doesn't unmount (and re-decode) it.
+  const [hasBeenVisible, setHasBeenVisible] = useState(false)
+  if (!hasBeenVisible && opacity > 0) setHasBeenVisible(true)
+  if (!hasBeenVisible) return null
 
   return (
     <div

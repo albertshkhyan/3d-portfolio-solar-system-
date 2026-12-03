@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { AdditiveBlending, BackSide, Color, Vector3 } from 'three'
 import type { Mesh, Texture } from 'three'
+import { ANIMATION } from '../../config/animation'
 import { useAppStore } from '../../store'
 import { useTexture } from '../../hooks/useTexture'
 import { useViewport } from '../../hooks/useViewport'
 import { EARTH_TEXTURES } from '../../data/portfolio'
+import { IS_LOW_MEMORY_DEVICE } from '../../data/textures'
 
 /**
  * Layered, sun-lit Earth (rendered as children of the planet sphere, so it inherits orbit,
@@ -203,6 +205,7 @@ interface EarthProps {
 
 export function Earth({ radius, fallbackColor }: EarthProps) {
   const { isMobile } = useViewport()
+  const invalidate = useThree((state) => state.invalidate)
   const isEarthFocused = useAppStore((state) => state.activeSection === 'experience')
 
   const day = useTexture(EARTH_TEXTURES.day)
@@ -213,7 +216,7 @@ export function Earth({ radius, fallbackColor }: EarthProps) {
   // 5 MB: only fetched on desktop once the visitor actually flies to Earth (then cached for good)
   const cloudsHD = useTexture(EARTH_TEXTURES.cloudsHD, {
     kind: 'data',
-    enabled: !isMobile && isEarthFocused,
+    enabled: !isMobile && !IS_LOW_MEMORY_DEVICE && isEarthFocused,
   })
   const clouds = cloudsHD ?? cloudsSD
 
@@ -232,11 +235,14 @@ export function Earth({ radius, fallbackColor }: EarthProps) {
     u.hasClouds.value = clouds ? 1 : 0
     u.fallbackColor.value.set(fallbackColor)
     cloudsUniforms.cloudsMap.value = clouds
-  }, [day, night, specular, normal, clouds, fallbackColor])
+    // Uniforms are mutated outside React's props: redraw when the scene renders on demand
+    invalidate()
+  }, [day, night, specular, normal, clouds, fallbackColor, invalidate])
 
   const cloudsRef = useRef<Mesh>(null)
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     const cloudsMesh = cloudsRef.current
     if (!cloudsMesh) return
 

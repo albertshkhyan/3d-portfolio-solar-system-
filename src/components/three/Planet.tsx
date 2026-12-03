@@ -1,5 +1,5 @@
 import { useRef, useState, useMemo, useEffect } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Sphere, Html, Ring } from '@react-three/drei'
 import { DoubleSide, MathUtils } from 'three'
 import type { Mesh, Group } from 'three'
@@ -61,7 +61,8 @@ export function Planet({ planet, children }: PlanetProps) {
     planetPositions.setPosition(planet.id, { angle: planet.initialAngle, x, z })
   }, [planet.id, planet.initialAngle, planet.distance])
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, invalidate }, rawDelta) => {
+    const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current || !meshRef.current) return
 
     const state = useAppStore.getState()
@@ -88,7 +89,8 @@ export function Planet({ planet, children }: PlanetProps) {
     const near = planet.size * NEAR_CAMERA_SIZE_FACTOR + NEAR_CAMERA_MARGIN
     const blocking =
       !isOverview && !isActive && camera.position.distanceTo(groupRef.current.position) < near
-    visibilityRef.current = MathUtils.damp(visibilityRef.current, blocking ? 0 : 1, 6, delta)
+    const targetVisibility = blocking ? 0 : 1
+    visibilityRef.current = MathUtils.damp(visibilityRef.current, targetVisibility, 6, delta)
     groupRef.current.visible = visibilityRef.current > 0.01
     groupRef.current.scale.setScalar(Math.max(visibilityRef.current, 0.001))
 
@@ -101,7 +103,19 @@ export function Planet({ planet, children }: PlanetProps) {
     const targetScale = hovered && isOverview ? ANIMATION.HOVER_SCALE : 1
     scaleRef.current = MathUtils.lerp(scaleRef.current, targetScale, delta * ANIMATION.HOVER_LERP_SPEED)
     meshRef.current.scale.setScalar(scaleRef.current)
+
+    // On-demand rendering: keep drawing until the hover scale and fade have settled
+    if (
+      Math.abs(scaleRef.current - targetScale) > 0.001 ||
+      Math.abs(visibilityRef.current - targetVisibility) > 0.005
+    ) {
+      invalidate()
+    }
   })
+
+  // Hover starts a scale animation (and mounts the tooltip): make sure a frame follows
+  const invalidate = useThree((state) => state.invalidate)
+  useEffect(() => invalidate(), [hovered, invalidate])
 
   const handleClick = () => {
     if (isTransitioning) return
@@ -181,7 +195,7 @@ export function Planet({ planet, children }: PlanetProps) {
         >
           <span
             className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none
-                       bg-black/40 backdrop-blur-sm border border-white/10 text-[11px] font-medium text-white/80"
+                       bg-black/60 border border-white/10 text-[11px] font-medium text-white/80"
             aria-hidden="true"
           >
             <span
