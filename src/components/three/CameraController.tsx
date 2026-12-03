@@ -11,11 +11,22 @@ import { PLANETS } from '../../data/portfolio'
 import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
 import { bindSceneCursor, isPointerOnTarget, setSceneCursor } from '../../lib/sceneCursor'
 import { warpSignal } from '../../lib/warp'
+import {
+  FLIGHT,
+  arcControl,
+  easeInOutCubic,
+  easeOutCubic,
+  flightDuration,
+  sampleFlight,
+} from '../../lib/cameraFlight'
+import type { Easing, Flight } from '../../lib/cameraFlight'
 
 const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
 const OVERVIEW_TARGET = new Vector3(...CAMERA.OVERVIEW_TARGET)
 const _direction = new Vector3()
 const _target = new Vector3()
+const _flightTo = new Vector3()
+const _flightLook = new Vector3()
 const UP = new Vector3(0, 1, 0)
 /** Squared distance below which the guided camera counts as arrived (stops requesting frames) */
 const SETTLE_EPSILON_SQ = 1e-6
@@ -29,7 +40,8 @@ export function CameraController() {
   const viewOffset = useRef({ x: 0, y: 0 })
   const activeSection = useAppStore((state) => state.activeSection)
   const isFreeCamera = useAppStore((state) => state.isFreeCamera)
-  
+
+  /** Resting pose the guided camera eases toward (the idle orbit moves it) */
   const targetCamPos = useRef(OVERVIEW_POSITION.clone())
   const targetLookAt = useRef(OVERVIEW_TARGET.clone())
   const currentLookAt = useRef(OVERVIEW_TARGET.clone())
@@ -42,16 +54,12 @@ export function CameraController() {
   const userDrivingRef = useRef(false)
   /** Seconds the overview has been left alone (drives the idle orbit) */
   const overviewIdleRef = useRef(0)
-  /** When set, camera smoothly zooms out to this distance (e.g. Milky Way view) */
-  const zoomToDistanceRef = useRef<number | null>(null)
+  /** Current idle-orbit speed (rad/s): eases in and out instead of switching on and off */
+  const idleSpeedRef = useRef(0)
+  /** The flight in progress (section change, reset, zoom step, Milky Way), if any */
+  const flightRef = useRef<Flight | null>(null)
   /** Last frame's camera distance, for the warp streaks' speed */
   const prevDistRef = useRef(0)
-  /** When set, camera is lerping back to overview over RESET_ANIMATION_DURATION */
-  const resetAnimationRef = useRef<{
-    startPos: Vector3
-    startLookAt: Vector3
-    progress: number
-  } | null>(null)
 
   const isOverview = activeSection === 'overview'
   const controlsEnabled = isOverview || isFreeCamera
@@ -64,6 +72,33 @@ export function CameraController() {
   useEffect(() => {
     setSceneCursor({ draggable: controlsEnabled })
   }, [controlsEnabled])
+
+  /** Fly from the current pose to `toPos`, looking at `toLook` */
+  const startFlight = (
+    toPos: Vector3,
+    toLook: Vector3,
+    { arc = true, duration, ease }: { arc?: boolean; duration?: number; ease?: Easing } = {}
+  ) => {
+    const previous = flightRef.current
+    // Redirected mid-flight: start at speed (no ease-in) so the move doesn't stall and restart
+    const redirected = previous != null && previous.elapsed < previous.duration * 0.9
+    const fromPos = camera.position.clone()
+    const distance = fromPos.distanceTo(toPos)
+    flightRef.current = {
+      fromPos,
+      toPos: toPos.clone(),
+      control: arc ? arcControl(fromPos, toPos) : null,
+      fromLook: currentLookAt.current.clone(),
+      toLook: toLook.clone(),
+      elapsed: 0,
+      duration:
+        duration ?? flightDuration(distance) * (redirected ? FLIGHT.REDIRECT_DURATION_SCALE : 1),
+      ease: ease ?? (redirected ? easeOutCubic : easeInOutCubic),
+      lookLead: arc ? FLIGHT.LOOK_LEAD : 1,
+    }
+    targetCamPos.current.copy(toPos)
+    targetLookAt.current.copy(toLook)
+  }
 
   useFrame(({ invalidate }, rawDelta) => {
     const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
@@ -78,39 +113,34 @@ export function CameraController() {
       const distance = camera.position.distanceTo(_target)
       const intent = state.zoomIntent
       useAppStore.getState().setZoomIntent(null)
+      _direction.copy(camera.position).sub(_target).normalize()
 
       if (intent === 'reset') {
         userDrivingRef.current = false
-        zoomToDistanceRef.current = null
-        resetAnimationRef.current = {
-          startPos: camera.position.clone(),
-          startLookAt: currentLookAt.current.clone(),
-          progress: 0,
-        }
+        startFlight(OVERVIEW_POSITION, OVERVIEW_TARGET, { arc: false })
       } else if (intent === 'milky-way') {
-        zoomToDistanceRef.current = CAMERA.MILKY_WAY_VIEW_DISTANCE
+        // Straight back along the view direction (the warp streaks follow its speed)
+        _flightTo.copy(_target).addScaledVector(_direction, CAMERA.MILKY_WAY_VIEW_DISTANCE)
+        startFlight(_flightTo, _target, { arc: false, duration: CAMERA.MILKY_WAY_FLIGHT_S })
       } else {
-        _direction.copy(camera.position).sub(_target).normalize()
         const factor = intent === 'in' ? 1 / CAMERA.DOLLY_FACTOR : CAMERA.DOLLY_FACTOR
-        let newDistance = distance * factor
-        newDistance = Math.max(CAMERA.MIN_DISTANCE, Math.min(CAMERA.MAX_DISTANCE, newDistance))
-        camera.position.copy(_target).add(_direction.multiplyScalar(newDistance))
-        if (currentIsOverview) {
-          targetCamPos.current.copy(camera.position)
-          targetLookAt.current.copy(_target)
-        }
-        currentLookAt.current.copy(_target)
-        controls.target.copy(_target)
+        const newDistance = MathUtils.clamp(distance * factor, CAMERA.MIN_DISTANCE, CAMERA.MAX_DISTANCE)
+        _flightTo.copy(_target).addScaledVector(_direction, newDistance)
+        startFlight(_flightTo, _target, {
+          arc: false,
+          duration: CAMERA.ZOOM_STEP_S,
+          ease: easeOutCubic,
+        })
       }
-      controls.update()
     }
 
     if (prevSection.current !== currentSection) {
       userDrivingRef.current = false
       overviewIdleRef.current = 0
+      idleSpeedRef.current = 0
       if (currentIsOverview) {
-        targetCamPos.current.copy(OVERVIEW_POSITION)
-        targetLookAt.current.copy(OVERVIEW_TARGET)
+        _flightTo.copy(OVERVIEW_POSITION)
+        _flightLook.copy(OVERVIEW_TARGET)
       } else {
         const planet = PLANETS.find((p) => p.id === currentSection)
         if (planet) {
@@ -119,7 +149,7 @@ export function CameraController() {
           const z = position?.z ?? Math.sin(planet.initialAngle) * planet.distance
           // Inclined orbits put planets slightly above/below the reference plane
           const y = position?.y ?? 0
-          
+
           const distanceScale =
             size.width < FOCUS_FRAMING.MOBILE_BREAKPOINT ? FOCUS_FRAMING.MOBILE_DISTANCE_SCALE : 1
           const [offsetX, offsetY, offsetZ] = planet.cameraOffset.map((v) => v * distanceScale)
@@ -129,96 +159,60 @@ export function CameraController() {
           const sunAngle = planet.cameraSunAngle ?? CAMERA.DEFAULT_SUN_VIEW_ANGLE
           const horizontal = Math.hypot(offsetX, offsetZ)
           const angle = Math.atan2(-z, -x) + sunAngle
-          targetCamPos.current.set(
-            x + Math.cos(angle) * horizontal,
-            y + offsetY,
-            z + Math.sin(angle) * horizontal
-          )
-          targetLookAt.current.set(x, y, z)
+          _flightTo.set(x + Math.cos(angle) * horizontal, y + offsetY, z + Math.sin(angle) * horizontal)
+          _flightLook.set(x, y, z)
         }
+      }
+      if (currentIsFreeCamera) {
+        // Free camera: the visitor flies; just remember where the section is
+        targetCamPos.current.copy(_flightTo)
+        targetLookAt.current.copy(_flightLook)
+      } else {
+        startFlight(_flightTo, _flightLook)
       }
       prevSection.current = currentSection
     }
 
-    if (
-      zoomToDistanceRef.current != null &&
-      controls &&
-      (currentIsOverview || currentIsFreeCamera)
-    ) {
-      _target.copy(controls.target)
-      _direction.copy(camera.position).sub(_target).normalize()
-      const currentDist = camera.position.distanceTo(_target)
-      const targetDist = zoomToDistanceRef.current
-      const remaining = Math.max(0, targetDist - currentDist)
-      const distanceSpeedFactor = 1 + currentDist / CAMERA.MILKY_WAY_ZOOM_DISTANCE_SCALE
-      const easeOut = targetDist > 0
-        ? Math.max(0.2, 0.3 + (0.7 * remaining) / targetDist)
-        : 1
-      const effectiveLerp =
-        CAMERA.MILKY_WAY_ZOOM_LERP * distanceSpeedFactor * easeOut
-      const newDist =
-        currentDist + (targetDist - currentDist) * effectiveLerp
-      const clampedDist = Math.min(
-        CAMERA.MAX_DISTANCE,
-        Math.max(CAMERA.MIN_DISTANCE, newDist)
-      )
-      if (Math.abs(clampedDist - targetDist) < 1) {
-        zoomToDistanceRef.current = null
-        camera.position.copy(_target).add(_direction.multiplyScalar(targetDist))
-      } else {
-        camera.position.copy(_target).add(_direction.multiplyScalar(clampedDist))
-      }
-      if (currentIsOverview) {
-        targetCamPos.current.copy(camera.position)
-        targetLookAt.current.copy(_target)
-      }
-      currentLookAt.current.copy(_target)
-      controls.target.copy(_target)
-      controls.update()
-    }
-
-    const resetAnim = resetAnimationRef.current
-    if (resetAnim && controls) {
-      const duration = ANIMATION.RESET_ANIMATION_DURATION
-      resetAnim.progress = Math.min(1, resetAnim.progress + delta / duration)
-      const t = resetAnim.progress
-      camera.position.lerpVectors(resetAnim.startPos, OVERVIEW_POSITION, t)
-      currentLookAt.current.lerpVectors(resetAnim.startLookAt, OVERVIEW_TARGET, t)
-      targetCamPos.current.copy(camera.position)
-      targetLookAt.current.copy(currentLookAt.current)
-      controls.target.copy(currentLookAt.current)
-      controls.update()
-      if (t >= 1) {
-        camera.position.copy(OVERVIEW_POSITION)
-        currentLookAt.current.copy(OVERVIEW_TARGET)
-        targetCamPos.current.copy(OVERVIEW_POSITION)
-        targetLookAt.current.copy(OVERVIEW_TARGET)
-        controls.target.copy(OVERVIEW_TARGET)
-        resetAnimationRef.current = null
-      }
+    const flight = flightRef.current
+    if (flight) {
+      flight.elapsed += delta
+      const arrived = sampleFlight(flight, camera.position, currentLookAt.current)
+      camera.lookAt(currentLookAt.current)
+      if (arrived) flightRef.current = null
     }
 
     const userDriving = currentIsOverview && userDrivingRef.current && controls != null
-    if (userDriving) {
+    if (!flight && userDriving) {
       // OrbitControls owns the camera: adopt its pose as the target instead of pulling it back
       targetCamPos.current.copy(camera.position)
       targetLookAt.current.copy(controls.target)
       currentLookAt.current.copy(controls.target)
-    } else if (!currentIsFreeCamera) {
+    } else if (!flight && !currentIsFreeCamera) {
       // Idle overview: slowly orbit the preset pose around the sun. Signals the scene is 3D and
       // explorable; stops for good (this visit) on the first drag/zoom. Never while paused.
-      if (currentIsOverview && !state.isPaused && !zoomToDistanceRef.current && !resetAnimationRef.current) {
+      // Eases in and out, and holds while the pointer is on a planet or moon.
+      let idleWanted = false
+      if (currentIsOverview && !state.isPaused) {
         overviewIdleRef.current += delta
-        // Hold still while the pointer is on a planet or moon, so it stays under the pointer
-        if (overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S && !isPointerOnTarget()) {
-          targetCamPos.current.applyAxisAngle(UP, CAMERA.IDLE_ROTATE_SPEED * delta)
-        }
+        idleWanted = overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S && !isPointerOnTarget()
       }
-      camera.position.lerp(targetCamPos.current, ANIMATION.LERP_FACTOR)
-      currentLookAt.current.lerp(targetLookAt.current, ANIMATION.LERP_FACTOR)
+      idleSpeedRef.current = MathUtils.damp(
+        idleSpeedRef.current,
+        idleWanted ? CAMERA.IDLE_ROTATE_SPEED : 0,
+        CAMERA.IDLE_RAMP_RATE,
+        delta
+      )
+      if (idleSpeedRef.current > 1e-5) {
+        targetCamPos.current.applyAxisAngle(UP, idleSpeedRef.current * delta)
+      }
+      // Ease toward the resting pose at the same rate whatever the frame rate
+      const follow = 1 - Math.exp(-CAMERA.FOLLOW_RATE * delta)
+      camera.position.lerp(targetCamPos.current, follow)
+      currentLookAt.current.lerp(targetLookAt.current, follow)
       camera.lookAt(currentLookAt.current)
     }
 
+    // Exactly one controls update per frame (its damping is applied per update call)
     if (controls && (currentIsOverview || currentIsFreeCamera)) {
       controls.target.copy(currentLookAt.current)
       controls.update()
@@ -254,8 +248,8 @@ export function CameraController() {
 
     // On-demand rendering (orbits paused): keep requesting frames until every motion has settled
     const cameraMoving =
-      zoomToDistanceRef.current != null ||
-      resetAnimationRef.current != null ||
+      flightRef.current != null ||
+      idleSpeedRef.current > 1e-5 ||
       (!currentIsFreeCamera &&
         (camera.position.distanceToSquared(targetCamPos.current) > SETTLE_EPSILON_SQ ||
           currentLookAt.current.distanceToSquared(targetLookAt.current) > SETTLE_EPSILON_SQ))
@@ -290,8 +284,9 @@ export function CameraController() {
       dampingFactor={CAMERA.DAMPING_FACTOR}
       enableDamping
       onStart={() => {
-        // Fires on drag, wheel and pinch (not on programmatic updates)
+        // Fires on drag, wheel and pinch (not on programmatic updates): the visitor takes over
         userDrivingRef.current = true
+        flightRef.current = null
         setSceneCursor({ dragging: true })
       }}
       onEnd={() => setSceneCursor({ dragging: false })}
