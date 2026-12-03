@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { SectionId } from '../../types'
-import { SECTION_META } from '../../data/sections'
 import { PLANETS } from '../../data/portfolio'
-import { textureFallbackUrl } from '../../data/textures'
+import { PlanetGlobe, RING_OVERHANG } from './PlanetGlobe'
 
 interface PlanetImageProps {
   sectionId: SectionId
@@ -11,54 +9,27 @@ interface PlanetImageProps {
   className?: string
 }
 
-const SIZES = {
-  sm: 'w-10 h-10',
-  md: 'w-14 h-14',
-  lg: 'w-20 h-20',
-}
+const SIZES = { sm: 40, md: 56, lg: 80 } as const
 
-/** Lit from the upper left, like the Sun-facing side of the 3D planet */
-const SPHERE_SHADING =
-  'radial-gradient(circle at 32% 30%, rgb(255 255 255 / 0.12) 0%, transparent 38%, rgb(0 0 0 / 0.55) 78%, rgb(0 0 0 / 0.8) 100%)'
-
-/**
- * Small planet disc for the section panel header, drawn from the same texture as the 3D planet
- * (already in the browser's texture cache), so it matches the scene and needs no extra download.
- */
+/** Planet globe for a section panel header: same look as the mobile nav, turning slowly */
 export function PlanetImage({ sectionId, size = 'md', className = '' }: PlanetImageProps) {
-  const [loaded, setLoaded] = useState(false)
-  const planet = PLANETS.find((p) => p.id === sectionId)
-
-  if (!planet || sectionId === 'overview') return null
+  if (sectionId === 'overview') return null
+  const diameter = SIZES[size]
+  // Leave room for Saturn's ring so it doesn't run into the heading beside it
+  const ringed = PLANETS.find((p) => p.id === sectionId)?.hasRings
+  const margin = ringed ? Math.round(diameter * RING_OVERHANG) : 0
 
   return (
     <motion.div
       data-planet-image
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3, delay: 0.1 }}
-      className={`relative shrink-0 rounded-full overflow-hidden ring-1 ring-line-strong ${SIZES[size]} ${className}`}
-      style={{ background: SECTION_META[sectionId].color }}
+      initial={{ opacity: 0, scale: 0.9, rotate: -8 }}
+      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 22, delay: 0.08 }}
+      className={`shrink-0 ${className}`}
+      style={{ marginInline: margin }}
       aria-hidden="true"
     >
-      {planet.texture && (
-        // Equirectangular map (2:1): fit the height, show the middle half of the width
-        <img
-          src={planet.texture}
-          alt=""
-          draggable={false}
-          onLoad={() => setLoaded(true)}
-          onError={(e) => {
-            // Optimized file missing → original CDN image (once)
-            const fallback = textureFallbackUrl(planet.texture!)
-            if (fallback && e.currentTarget.src !== fallback) e.currentTarget.src = fallback
-          }}
-          className={`absolute inset-y-0 -left-1/2 h-full w-[200%] max-w-none object-cover transition-opacity duration-300 ${
-            loaded ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      )}
-      <div className="absolute inset-0" style={{ background: SPHERE_SHADING }} />
+      <PlanetGlobe sectionId={sectionId} size={diameter} spinning />
     </motion.div>
   )
 }
