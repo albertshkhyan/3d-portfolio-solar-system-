@@ -316,6 +316,13 @@ body {
   display: none;
 }
 
+/* Planet globes (PlanetGlobe): the surface map scrolls one full width per turn */
+@keyframes globe-spin {
+  to {
+    background-position-x: var(--globe-turn);
+  }
+}
+
 /* sr-only / not-sr-only come from Tailwind (layered, so responsive variants work). */
 
 @media (prefers-reduced-motion: reduce) {
