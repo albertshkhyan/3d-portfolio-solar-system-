@@ -1,152 +1,140 @@
-import { useState, useRef, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { useAppStore, SECTIONS_ORDER } from '../../store'
+import { useAppStore } from '../../store'
 import { PLANETS } from '../../data/portfolio'
 import { SECTION_META } from '../../data/sections'
-import { textureFallbackUrl } from '../../data/textures'
+import type { SectionId } from '../../types'
+import { PlanetGlobe } from './PlanetGlobe'
 
-const SWIPE = {
-  minDistance: 50,
-  maxVertical: 60,
-  maxDurationMs: 400,
-} as const
+/** Sun (overview) first, then the planets in orbit order */
+const ITEMS: SectionId[] = ['overview', ...PLANETS.map((planet) => planet.id)]
 
+const GLOBE_SIZE = 38
+/** Wide enough for the longest name ("Architecture") at 11px, so labels are never cut off */
+const ITEM_WIDTH = 72
 
-const NAV_ITEM = {
-  size: 44,
-  gap: 16,
-  activeScale: 1.08,
-} as const
+const ringTransition = { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 } as const
 
+/**
+ * Bottom navigation on phones: one globe per section, drawn from the scene's own textures.
+ * - The active planet turns slowly and wears an amber ring that glides between planets.
+ * - The row scrolls sideways and keeps the active planet centred; its edges fade while there's
+ *   more to scroll that way.
+ * - Items rise in one after another on first appearance.
+ */
 export function MobileSectionNav() {
   const activeSection = useAppStore((state) => state.activeSection)
   const setActiveSection = useAppStore((state) => state.setActiveSection)
-  const [loaded, setLoaded] = useState<Record<string, boolean>>({})
-  const touchStart = useRef<{ x: number; y: number; t: number } | null>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const itemRefs = useRef(new Map<SectionId, HTMLButtonElement>())
 
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent) => {
-      const t = e.targetTouches[0]
-      if (t) touchStart.current = { x: t.clientX, y: t.clientY, t: Date.now() }
-    },
-    []
-  )
+  // Keep the active planet in view (centred) when the section changes from anywhere
+  useEffect(() => {
+    const row = rowRef.current
+    const item = itemRefs.current.get(activeSection)
+    if (!row || !item) return
+    const left = item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    row.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
+  }, [activeSection])
 
-  const handleTouchEnd = useCallback(
-    (e: React.TouchEvent) => {
-      const start = touchStart.current
-      touchStart.current = null
-      if (!start) return
-      const t = e.changedTouches[0]
-      if (!t) return
-      const deltaX = t.clientX - start.x
-      const deltaY = t.clientY - start.y
-      const duration = Date.now() - start.t
-      if (
-        Math.abs(deltaY) > SWIPE.maxVertical ||
-        duration > SWIPE.maxDurationMs ||
-        Math.abs(deltaX) < SWIPE.minDistance
-      )
-        return
-      const effectiveIndex = SECTIONS_ORDER.indexOf(activeSection)
-      if (deltaX < -SWIPE.minDistance) {
-        const next = effectiveIndex < SECTIONS_ORDER.length - 1 ? SECTIONS_ORDER[effectiveIndex + 1] : null
-        if (next) setActiveSection(next)
-      } else if (deltaX > SWIPE.minDistance) {
-        if (effectiveIndex <= 0) setActiveSection('overview')
-        else setActiveSection(SECTIONS_ORDER[effectiveIndex - 1])
-      }
-    },
-    [activeSection, setActiveSection]
-  )
+  // Fade only the edges that have more content beyond them
+  useEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+    const update = () => {
+      const max = row.scrollWidth - row.clientWidth
+      const left = row.scrollLeft > 2
+      const right = row.scrollLeft < max - 2
+      row.style.maskImage =
+        left || right
+          ? `linear-gradient(to right, ${left ? 'transparent 0, #000 24px' : '#000 0'}, ${
+              right ? '#000 calc(100% - 24px), transparent 100%' : '#000 100%'
+            })`
+          : ''
+    }
+    update()
+    row.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      row.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
+
+  const select = (id: SectionId) => {
+    if (id === activeSection) return
+    navigator.vibrate?.(8)
+    setActiveSection(id)
+  }
 
   return (
-    <nav
-      className="fixed bottom-0 left-0 right-0 z-40 safe-area-inset-bottom"
-      aria-label="Section navigation"
-    >
-      <div className="bg-surface/95 backdrop-blur-xl border-t border-line">
-        <div className="px-4 pt-3 pb-2">
-
-          <div
-            className="flex gap-4 justify-center-safe overflow-x-auto px-1 overflow-y-hidden items-end scrollbar-none touch-pan-x"
-            style={{ minHeight: NAV_ITEM.size + 28, paddingBottom: 4 }}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            role="region"
-            aria-label="Swipe left or right to change section"
-          >
-            {PLANETS.map((planet) => {
-              const isActive = activeSection === planet.id
-              const color = SECTION_META[planet.id].color
-              const textureUrl = planet.texture
-              const hasImage = Boolean(textureUrl)
-              const shortLabel = planet.label.split(' ')[0]
-
+    <nav className="fixed bottom-0 left-0 right-0 z-40 safe-area-inset-bottom" aria-label="Sections">
+      <div className="bg-surface/90 backdrop-blur-xl border-t border-line shadow-[0_-12px_32px_-12px_rgb(0_0_0/0.6)]">
+        <div
+          ref={rowRef}
+          className="flex overflow-x-auto overflow-y-hidden scrollbar-none snap-x snap-proximity
+                     touch-pan-x overscroll-x-contain px-2 pt-2.5 pb-2"
+        >
+          {/* Centres the row when it all fits (e.g. tablets); collapses when it scrolls */}
+          <div className="flex mx-auto">
+            {ITEMS.map((id, index) => {
+              const isActive = id === activeSection
+              const meta = SECTION_META[id]
               return (
                 <motion.button
-                  key={planet.id}
+                  key={id}
+                  ref={(element) => {
+                    if (element) itemRefs.current.set(id, element)
+                    else itemRefs.current.delete(id)
+                  }}
                   type="button"
-                  onClick={() => setActiveSection(planet.id)}
-                  aria-label={`Go to ${planet.label}`}
-                  aria-current={isActive ? 'true' : undefined}
-                  whileTap={{ scale: 0.92 }}
-                  transition={{ type: 'spring', damping: 20, stiffness: 400 }}
-                  className="flex flex-col items-center gap-2 flex-shrink-0 touch-manipulation rounded-2xl disabled:opacity-50 disabled:pointer-events-none"
+                  onClick={() => select(id)}
+                  aria-label={id === 'overview' ? 'Overview (whole solar system)' : `Go to ${meta.label}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.04 * index, type: 'spring', stiffness: 380, damping: 30 }}
+                  whileTap={{ scale: 0.9 }}
+                  className="group relative flex flex-col items-center gap-1.5 shrink-0 snap-center
+                             touch-manipulation rounded-2xl py-1 focus-ring"
+                  style={{ width: ITEM_WIDTH }}
                 >
-                  <motion.div
-                    animate={{
-                      scale: isActive ? NAV_ITEM.activeScale : 1,
-                      boxShadow: isActive
-                        ? '0 0 0 2px #07080a, 0 0 0 3.5px #e9b04f'
-                        : '0 0 0 2px transparent, 0 0 0 3.5px transparent',
-                    }}
-                    transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-                    className="relative rounded-full overflow-hidden flex items-center justify-center flex-shrink-0"
-                    style={{
-                      width: NAV_ITEM.size,
-                      height: NAV_ITEM.size,
-                      backgroundColor: color,
-                    }}
-                  >
-                    {hasImage ? (
-                      <>
-                        <img
-                          src={textureUrl}
-                          alt=""
-                          role="presentation"
-                          className="absolute inset-0 w-full h-full object-cover"
-                          onLoad={() =>
-                            setLoaded((prev) => ({ ...prev, [planet.id]: true }))
-                          }
-                          onError={(e) => {
-                            // Optimized file missing → original CDN image (once)
-                            const fallback = textureFallbackUrl(textureUrl!)
-                            if (fallback && e.currentTarget.src !== fallback) e.currentTarget.src = fallback
-                          }}
-                        />
-                        {!loaded[planet.id] && (
-                          <span
-                            className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-ink"
-                            style={{ backgroundColor: color }}
-                          >
-                            {planet.label.charAt(0)}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-xs font-semibold text-ink">
-                        {shortLabel}
-                      </span>
+                  <span className="relative grid place-items-center" style={{ width: 48, height: 48 }}>
+                    {isActive && (
+                      <motion.span
+                        layoutId="mobile-nav-ring"
+                        transition={ringTransition}
+                        className="absolute inset-0 rounded-full"
+                        style={{
+                          boxShadow: `0 0 0 1.5px #e9b04f, 0 0 18px 2px ${meta.color}55`,
+                        }}
+                      />
                     )}
-                  </motion.div>
+                    <motion.span
+                      animate={{ scale: isActive ? 1.06 : 1, opacity: isActive ? 1 : 0.78 }}
+                      transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                      className="grid place-items-center group-hover:opacity-100"
+                    >
+                      <PlanetGlobe sectionId={id} size={GLOBE_SIZE} spinning={isActive} />
+                    </motion.span>
+                  </span>
                   <span
-                    className={`text-[10px] font-medium max-w-[56px] truncate transition-colors ${
-                      isActive ? 'text-ink' : 'text-ink-3'
+                    className={`text-[11px] leading-none font-medium whitespace-nowrap transition-colors duration-300 ${
+                      isActive ? 'text-ink' : 'text-ink-3 group-hover:text-ink-2'
                     }`}
                   >
-                    {shortLabel}
+                    {meta.label}
                   </span>
+                  {/* Section colour underline on the active item */}
+                  {isActive && (
+                    <motion.span
+                      layoutId="mobile-nav-dot"
+                      transition={ringTransition}
+                      className="absolute -bottom-0.5 h-0.5 w-5 rounded-full"
+                      style={{ background: meta.color }}
+                    />
+                  )}
                 </motion.button>
               )
             })}
