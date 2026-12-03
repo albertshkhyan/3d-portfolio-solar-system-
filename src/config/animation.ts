@@ -1,7 +1,4 @@
 export const ANIMATION = {
-  /** Duration (seconds) to lerp camera back to overview when user clicks "Solar system" */
-  RESET_ANIMATION_DURATION: 0.8,
-  LERP_FACTOR: 0.05,
   /**
    * Largest frame step (s) animations integrate. With on-demand rendering, the first frame after an
    * idle period reports the whole idle time as its delta; clamping keeps things from jumping.
@@ -10,8 +7,10 @@ export const ANIMATION = {
   ORBIT_SPEED_MULTIPLIER: 0.3,
   HOVER_SCALE: 1.15,
   HOVER_LERP_SPEED: 8,
-  /** Kepler-style: orbitSpeed = KEPLER_ORBIT_K / sqrt(distance). Tuned so Earth (distance 8) ≈ 0.25. */
-  KEPLER_ORBIT_K: 0.25 * Math.sqrt(8),
+  /** Earth's orbit: angular speed (before ORBIT_SPEED_MULTIPLIER) at its distance. Every other
+   *  orbit follows from Kepler's third law (angular speed ∝ distance^-1.5). */
+  EARTH_ORBIT_SPEED: 0.25,
+  EARTH_ORBIT_DISTANCE: 13,
 } as const
 
 export const Z_INDEX = {
@@ -26,12 +25,12 @@ export const Z_INDEX = {
 
 export const MINIMAP = {
   SIZE: 160,
-  MAX_DISTANCE: 24,
+  MAX_DISTANCE: 41,
   UPDATE_INTERVAL_MS: 50,
 } as const
 
 export const CAMERA = {
-  OVERVIEW_POSITION: [30, 25, 30] as const,
+  OVERVIEW_POSITION: [48, 38, 48] as const,
   OVERVIEW_TARGET: [0, 0, 0] as const,
   FOV: 60,
   NEAR: 0.1,
@@ -47,10 +46,14 @@ export const CAMERA = {
   MILKY_WAY_THRESHOLD: 150,
   /** Camera distance for "View Milky Way" (galaxy fully visible; max zoom) */
   MILKY_WAY_VIEW_DISTANCE: 350,
-  /** Base lerp factor for smooth zoom-out to Milky Way */
-  MILKY_WAY_ZOOM_LERP: 0.045,
-  /** Distance scale for zoom speed (farther = faster zoom-out) */
-  MILKY_WAY_ZOOM_DISTANCE_SCALE: 200,
+  /** Duration (s) of the eased flight out to the Milky Way view */
+  MILKY_WAY_FLIGHT_S: 2.2,
+  /** Duration (s) of one zoom-button/key step */
+  ZOOM_STEP_S: 0.35,
+  /** Guided camera easing toward its resting pose (1/s, frame-rate independent; ≈ the old 5% per frame at 60 fps) */
+  FOLLOW_RATE: 3.1,
+  /** How quickly the idle orbit speeds up and slows down (1/s) */
+  IDLE_RAMP_RATE: 1.5,
   /** Multiply distance by this when zooming in/out via buttons */
   DOLLY_FACTOR: 1.2,
   MIN_POLAR_ANGLE: Math.PI / 8,
@@ -84,8 +87,8 @@ export const FOCUS_FRAMING = {
 /** Fog tuned by camera distance: denser when zoomed in, relaxed when zoomed out toward Milky Way */
 export const FOG = {
   /** Zoomed in (distance < FOG_DENSE_UNTIL): dense "in space" fog */
-  DENSE_NEAR: 35,
-  DENSE_FAR: 95,
+  DENSE_NEAR: 60,
+  DENSE_FAR: 165,
   /** Zoomed out (distance > FOG_RELAXED_FROM): relaxed so scene fades into overlay */
   RELAXED_NEAR: 50,
   RELAXED_FAR: 320,

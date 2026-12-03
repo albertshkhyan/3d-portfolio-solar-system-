@@ -8,7 +8,9 @@ import { useAppStore, useCachedTexture } from '../../store'
 import { ANIMATION } from '../../config/animation'
 import { sunScreenUniforms } from '../../lib/sunScreen'
 
-const SUN_RADIUS = 1.5
+/** The largest body in the scene. √(real radius) would make it 6.8 (10× Earth's 0.65);
+ *  capped so Mercury's orbit and the skills belt around Venus stay clear of it. */
+const SUN_RADIUS = 2.5
 /** Halo plane half-size: the glow has fully faded well before this, so it never shows an edge */
 const GLOW_EXTENT = 7
 

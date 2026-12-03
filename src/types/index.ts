@@ -18,7 +18,12 @@ export interface Planet {
   size: number
   color: string
   emissive?: string
-  orbitSpeed: number
+  /** Orbit tilt relative to Earth's orbit, and the direction of its line of nodes (degrees) */
+  inclination: number
+  ascendingNode: number
+  /** Spin axis tilt (degrees); over 90° means the planet spins backwards (Venus) */
+  axialTilt: number
+  /** Spin speed (rad/s) */
   rotationSpeed: number
   initialAngle: number
   hasRings?: boolean
