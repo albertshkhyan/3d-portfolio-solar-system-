@@ -1,8 +1,8 @@
 import { useRef, useState, useMemo, useEffect } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Sphere, Html, Ring } from '@react-three/drei'
-import { DoubleSide, MathUtils, Vector3 } from 'three'
-import type { Mesh, Group, Object3D, PerspectiveCamera } from 'three'
+import { DoubleSide, MathUtils, ShaderChunk, Vector3 } from 'three'
+import type { Mesh, Group, Object3D, PerspectiveCamera, WebGLProgramParametersWithUniforms } from 'three'
 import type { Planet as PlanetType } from '../../types'
 import { useAppStore, SECTIONS_ORDER, useCachedTexture } from '../../store'
 import { planetPositions } from '../../store/usePlanetPositions'
@@ -12,6 +12,23 @@ import { SECTION_META } from '../../data/sections'
 import { Earth } from './Earth'
 import { LABEL_OFFSET, hiddenLabels } from '../../lib/labelLayout'
 import { setSceneCursor } from '../../lib/sceneCursor'
+
+/**
+ * Wrap lighting: sunlight reaches slightly past the terminator, so the warm day side fades softly
+ * into night instead of cutting off (stands in for the scattering a hard Lambert edge lacks).
+ */
+const TERMINATOR_WRAP = 0.3
+const SOFT_TERMINATOR_CHUNK = ShaderChunk.lights_lambert_pars_fragment.replace(
+  'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+  `float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + ${TERMINATOR_WRAP.toFixed(2)} ) / ${(1 + TERMINATOR_WRAP).toFixed(2)} );`,
+)
+function softTerminator(shader: WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <lights_lambert_pars_fragment>',
+    SOFT_TERMINATOR_CHUNK,
+  )
+}
+const softTerminatorKey = () => 'soft-terminator'
 
 const _hitCenter = new Vector3()
 
@@ -275,6 +292,8 @@ export function Planet({ planet, children }: PlanetProps) {
         ) : (
           <meshLambertMaterial
             key={texture ? 'textured' : 'color'}
+            onBeforeCompile={softTerminator}
+            customProgramCacheKey={softTerminatorKey}
             map={texture}
             color={texture ? undefined : planet.color}
             toneMapped={false}
