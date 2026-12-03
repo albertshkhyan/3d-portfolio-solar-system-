@@ -20,8 +20,8 @@ const STAR_COUNT_MOBILE = 180
 const TRAVEL_SPEED = 1.7
 /** Streak length in depth units at full strength */
 const TRAIL = 0.22
-/** Relative camera speed (1/s) at which the effect is ~63% on */
-const SPEED_FOR_FULL = 2
+/** Relative camera speed (1/s) at which the effect is ~63% on (the eased jump peaks near 0.9) */
+const SPEED_FOR_FULL = 0.6
 /** Safety stop, in case motion never settles */
 const MAX_DURATION_S = 8
 /** Cool whites, pale blue and a little violet, with the occasional warm star */

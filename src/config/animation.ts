@@ -1,7 +1,4 @@
 export const ANIMATION = {
-  /** Duration (seconds) to lerp camera back to overview when user clicks "Solar system" */
-  RESET_ANIMATION_DURATION: 0.8,
-  LERP_FACTOR: 0.05,
   /**
    * Largest frame step (s) animations integrate. With on-demand rendering, the first frame after an
    * idle period reports the whole idle time as its delta; clamping keeps things from jumping.
@@ -49,10 +46,14 @@ export const CAMERA = {
   MILKY_WAY_THRESHOLD: 150,
   /** Camera distance for "View Milky Way" (galaxy fully visible; max zoom) */
   MILKY_WAY_VIEW_DISTANCE: 350,
-  /** Base lerp factor for smooth zoom-out to Milky Way */
-  MILKY_WAY_ZOOM_LERP: 0.045,
-  /** Distance scale for zoom speed (farther = faster zoom-out) */
-  MILKY_WAY_ZOOM_DISTANCE_SCALE: 200,
+  /** Duration (s) of the eased flight out to the Milky Way view */
+  MILKY_WAY_FLIGHT_S: 2.2,
+  /** Duration (s) of one zoom-button/key step */
+  ZOOM_STEP_S: 0.35,
+  /** Guided camera easing toward its resting pose (1/s, frame-rate independent; ≈ the old 5% per frame at 60 fps) */
+  FOLLOW_RATE: 3.1,
+  /** How quickly the idle orbit speeds up and slows down (1/s) */
+  IDLE_RAMP_RATE: 1.5,
   /** Multiply distance by this when zooming in/out via buttons */
   DOLLY_FACTOR: 1.2,
   MIN_POLAR_ANGLE: Math.PI / 8,
