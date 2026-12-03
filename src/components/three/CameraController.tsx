@@ -16,8 +16,6 @@ const OVERVIEW_TARGET = new Vector3(...CAMERA.OVERVIEW_TARGET)
 const _direction = new Vector3()
 const _target = new Vector3()
 const UP = new Vector3(0, 1, 0)
-/** Minimum change (radians) before camera angles are written to the store */
-const SPHERICAL_EPSILON = 0.001
 /** Squared distance below which the guided camera counts as arrived (stops requesting frames) */
 const SETTLE_EPSILON_SQ = 1e-6
 /** View-offset difference (px) below which panel framing counts as settled */
@@ -265,22 +263,6 @@ export function CameraController() {
     const roundedDist = Math.round(dist * 10) / 10
     if (roundedDist !== store.cameraDistance) {
       store.setCameraDistance(roundedDist)
-    }
-
-    // Spherical angles only feed the star field parallax, which matters when zoomed out
-    if (dist < CAMERA.MILKY_WAY_THRESHOLD) return
-
-    _target.copy(targetPoint)
-    _direction.copy(camera.position).sub(_target)
-    if (dist > 1e-6) {
-      const azimuth = Math.atan2(_direction.x, _direction.z)
-      const polar = Math.acos(Math.max(-1, Math.min(1, _direction.y / dist)))
-      if (
-        Math.abs(azimuth - store.cameraAzimuth) > SPHERICAL_EPSILON ||
-        Math.abs(polar - store.cameraPolar) > SPHERICAL_EPSILON
-      ) {
-        store.setCameraSpherical(azimuth, polar)
-      }
     }
   })
 

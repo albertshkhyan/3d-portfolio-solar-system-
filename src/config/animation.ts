@@ -12,8 +12,6 @@ export const ANIMATION = {
   HOVER_LERP_SPEED: 8,
   /** Kepler-style: orbitSpeed = KEPLER_ORBIT_K / sqrt(distance). Tuned so Earth (distance 8) ≈ 0.25. */
   KEPLER_ORBIT_K: 0.25 * Math.sqrt(8),
-  /** Star field parallax: rotation factor per radian of camera angle (distant-dome feel) */
-  STAR_FIELD_PARALLAX_FACTOR: 0.12,
 } as const
 
 export const Z_INDEX = {

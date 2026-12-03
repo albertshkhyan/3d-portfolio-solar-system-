@@ -20,9 +20,6 @@ interface UIState {
   zoomIntent: ZoomIntent
   /** Current camera distance from target (updated from CameraController) */
   cameraDistance: number
-  /** Camera spherical angles (radians) for parallax: azimuth (yaw), polar (pitch from top) */
-  cameraAzimuth: number
-  cameraPolar: number
   /** When true, orbit speeds use Kepler-style (k / sqrt(distance)) */
   useKeplerOrbits: boolean
   /** Skill hovered/focused in the 3D scene or the Skills panel: highlighted in both */
@@ -43,7 +40,6 @@ interface UIActions {
   syncFromUrl: (section: SectionId, projectId: string | null) => void
   setZoomIntent: (intent: ZoomIntent) => void
   setCameraDistance: (distance: number) => void
-  setCameraSpherical: (azimuth: number, polar: number) => void
   setUseKeplerOrbits: (use: boolean) => void
   setHighlightedSkill: (name: string | null) => void
   setHighlightedProject: (id: string | null) => void
@@ -106,8 +102,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   isFreeCamera: false,
   zoomIntent: null,
   cameraDistance: 0,
-  cameraAzimuth: 0,
-  cameraPolar: Math.PI / 2,
   useKeplerOrbits: false,
   highlightedSkill: null,
   highlightedProject: null,
@@ -182,10 +176,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setCameraDistance: (distance: number) => {
     set({ cameraDistance: distance })
-  },
-
-  setCameraSpherical: (azimuth: number, polar: number) => {
-    set({ cameraAzimuth: azimuth, cameraPolar: polar })
   },
 
   setUseKeplerOrbits: (use: boolean) => {
