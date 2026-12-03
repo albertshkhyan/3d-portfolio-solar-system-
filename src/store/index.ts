@@ -27,6 +27,10 @@ interface UIState {
   useKeplerOrbits: boolean
   /** 3D sun projected to screen (%), for overlay label; visible false when behind camera */
   sunOverlayPosition: { x: number; y: number; visible: boolean }
+  /** Skill hovered/focused in the 3D scene or the Skills panel: highlighted in both */
+  highlightedSkill: string | null
+  /** Project hovered/focused on its moon or in the Projects panel: highlighted in both */
+  highlightedProject: string | null
 }
 
 interface UIActions {
@@ -44,6 +48,8 @@ interface UIActions {
   setCameraSpherical: (azimuth: number, polar: number) => void
   setUseKeplerOrbits: (use: boolean) => void
   setSunOverlayPosition: (pos: { x: number; y: number; visible: boolean }) => void
+  setHighlightedSkill: (name: string | null) => void
+  setHighlightedProject: (id: string | null) => void
 }
 
 interface TextureState {
@@ -95,13 +101,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeSection: 'overview',
   activeProject: null,
   isPaused: prefersReducedMotion,
-  isFreeCamera: true,
+  // The overview is always orbitable; "free" only adds panning and orbiting inside sections
+  isFreeCamera: false,
   zoomIntent: null,
   cameraDistance: 0,
   cameraAzimuth: 0,
   cameraPolar: Math.PI / 2,
   useKeplerOrbits: false,
   sunOverlayPosition: { x: 50, y: 50, visible: true },
+  highlightedSkill: null,
+  highlightedProject: null,
 
   // Texture State
   loading: false,
@@ -115,6 +124,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeSection: section,
       activeProject: null,
       isFreeCamera: false,
+      highlightedSkill: null,
+      highlightedProject: null,
     })
   },
 
@@ -183,6 +194,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setSunOverlayPosition: (pos: { x: number; y: number; visible: boolean }) => {
     set({ sunOverlayPosition: pos })
+  },
+
+  setHighlightedSkill: (name: string | null) => {
+    set({ highlightedSkill: name })
+  },
+
+  setHighlightedProject: (id: string | null) => {
+    set({ highlightedProject: id })
   },
 
   // Texture Actions

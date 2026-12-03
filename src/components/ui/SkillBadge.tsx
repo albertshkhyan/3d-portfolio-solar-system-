@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Skill } from '../../types'
+import { useAppStore } from '../../store'
 
 interface SkillBadgeProps {
   skill: Skill
@@ -60,9 +61,17 @@ export function SkillBadge({ skill }: SkillBadgeProps) {
   const colors = categoryColors[skill.category]
   // Unknown skills (or an unreachable icon service) get a neutral initial, never a wrong logo
   const showIcon = Boolean(iconId) && !iconFailed
+  // Linked with the matching asteroid around the Skills planet: hovering either highlights both
+  const highlighted = useAppStore((state) => state.highlightedSkill === skill.name)
+  const setHighlightedSkill = useAppStore((state) => state.setHighlightedSkill)
 
   return (
     <motion.span
+      onMouseEnter={() => setHighlightedSkill(skill.name)}
+      onMouseLeave={() => {
+        if (useAppStore.getState().highlightedSkill === skill.name) setHighlightedSkill(null)
+      }}
+      data-highlighted={highlighted || undefined}
       whileHover={{ scale: 1.02, y: -2 }}
       whileTap={{ scale: 0.98 }}
       className={`
@@ -73,6 +82,7 @@ export function SkillBadge({ skill }: SkillBadgeProps) {
         transition-all duration-200 ease-out
         hover:text-white hover:shadow-lg
         ${colors.bg} ${colors.border} ${colors.glow}
+        ${highlighted ? 'text-white border-white/30 bg-white/10 shadow-lg' : ''}
       `}
     >
       {showIcon ? (

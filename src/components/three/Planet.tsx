@@ -11,6 +11,7 @@ import { ANIMATION } from '../../config/animation'
 import { SECTION_META } from '../../data/sections'
 import { Earth } from './Earth'
 import { LABEL_OFFSET, hiddenLabels } from '../../lib/labelLayout'
+import { setSceneCursor } from '../../lib/sceneCursor'
 
 const _hitCenter = new Vector3()
 
@@ -42,6 +43,10 @@ const LABELS_MAX_DISTANCE = 80
 /** A non-focused planet closer to the camera than size × factor + margin is faded out */
 const NEAR_CAMERA_SIZE_FACTOR = 6
 const NEAR_CAMERA_MARGIN = 2
+/** Drag-to-spin the focused planet: radians per dragged pixel, and how fast the fling decays (1/s) */
+const SPIN_PER_PX = 0.01
+const SPIN_DAMPING = 2.5
+const SPIN_MAX_VELOCITY = 12
 
 interface PlanetProps {
   planet: PlanetType
@@ -70,17 +75,26 @@ export function Planet({ planet, children }: PlanetProps) {
   const scaleRef = useRef(1)
   const visibilityRef = useRef(1)
 
-  const isOverview = activeSection === 'overview'
+  const isActive = activeSection === planet.id
+  const isFreeCamera = useAppStore((state) => state.isFreeCamera)
+  /** The focused planet can be spun by dragging (not in free camera, where drag orbits) */
+  const canSpin = isActive && !isFreeCamera
 
-  // Leaving the overview unmounts the hit area, so pointerleave never fires: reset hover state.
-  const [prevIsOverview, setPrevIsOverview] = useState(isOverview)
-  if (prevIsOverview !== isOverview) {
-    setPrevIsOverview(isOverview)
-    if (!isOverview) setHovered(false)
+  // Navigating can unmount the hit area under the pointer (pointerleave never fires): reset hover.
+  const [prevSection, setPrevSection] = useState(activeSection)
+  if (prevSection !== activeSection) {
+    setPrevSection(activeSection)
+    setHovered(false)
   }
   useEffect(() => {
-    if (!isOverview) document.body.style.cursor = 'default'
-  }, [isOverview])
+    setSceneCursor({ pointer: false, grabTarget: false })
+  }, [activeSection])
+
+  /** Fling velocity (rad/s) of the focused planet after a drag; drag state while held */
+  const spinVelocityRef = useRef(0)
+  const spinDragRef = useRef<{ lastX: number; lastTime: number } | null>(null)
+  const endSpinDragRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => endSpinDragRef.current?.(), [])
 
   useEffect(() => {
     const x = Math.cos(planet.initialAngle) * planet.distance
@@ -127,7 +141,14 @@ export function Planet({ planet, children }: PlanetProps) {
       meshRef.current.rotation.y += delta * planet.rotationSpeed
     }
 
-    const targetScale = hovered && isOverview ? ANIMATION.HOVER_SCALE : 1
+    // Coast after a drag-to-spin, slowing down
+    const spinning = !spinDragRef.current && Math.abs(spinVelocityRef.current) > 0.01
+    if (spinning) {
+      meshRef.current.rotation.y += spinVelocityRef.current * delta
+      spinVelocityRef.current *= Math.exp(-SPIN_DAMPING * delta)
+    }
+
+    const targetScale = hovered && !isActive ? ANIMATION.HOVER_SCALE : 1
     scaleRef.current = MathUtils.lerp(scaleRef.current, targetScale, delta * ANIMATION.HOVER_LERP_SPEED)
     meshRef.current.scale.setScalar(scaleRef.current)
 
@@ -143,6 +164,7 @@ export function Planet({ planet, children }: PlanetProps) {
 
     // On-demand rendering: keep drawing until the hover scale and fade have settled
     if (
+      spinning ||
       Math.abs(scaleRef.current - targetScale) > 0.001 ||
       Math.abs(visibilityRef.current - targetVisibility) > 0.005
     ) {
@@ -154,13 +176,60 @@ export function Planet({ planet, children }: PlanetProps) {
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => invalidate(), [hovered, invalidate])
 
+  /** Visible (not faded out near the camera) and the closest planet to the pointer */
   const isAimedAt = (event: ThreeEvent<PointerEvent | MouseEvent>) =>
-    closestPlanetHit(event) === hitRef.current
+    Boolean(groupRef.current?.visible) && closestPlanetHit(event) === hitRef.current
 
+  // In the overview and inside sections alike: click any other planet to fly straight to it
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (isOverview && isAimedAt(event)) {
+    if (!isActive && isAimedAt(event)) {
       setActiveSection(planet.id)
     }
+  }
+
+  const startSpinDrag = (event: ThreeEvent<PointerEvent>) => {
+    if (!canSpin || !meshRef.current) return
+    event.stopPropagation()
+    spinDragRef.current = { lastX: event.nativeEvent.clientX, lastTime: performance.now() }
+    spinVelocityRef.current = 0
+    setSceneCursor({ dragging: true })
+
+    const onMove = (e: PointerEvent) => {
+      const drag = spinDragRef.current
+      const mesh = meshRef.current
+      if (!drag || !mesh) return
+      const now = performance.now()
+      const angle = (e.clientX - drag.lastX) * SPIN_PER_PX
+      mesh.rotation.y += angle
+      // Smoothed velocity so a quick flick keeps the planet coasting after release
+      const instant = (angle / Math.max(now - drag.lastTime, 1)) * 1000
+      spinVelocityRef.current = MathUtils.clamp(
+        spinVelocityRef.current * 0.6 + instant * 0.4,
+        -SPIN_MAX_VELOCITY,
+        SPIN_MAX_VELOCITY
+      )
+      drag.lastX = e.clientX
+      drag.lastTime = now
+      invalidate()
+    }
+    const onUp = () => {
+      const drag = spinDragRef.current
+      // Holding still before release means "stop", not "fling"
+      if (drag && performance.now() - drag.lastTime > 80) spinVelocityRef.current = 0
+      endSpinDragRef.current?.()
+      invalidate()
+    }
+    endSpinDragRef.current = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      spinDragRef.current = null
+      endSpinDragRef.current = null
+      setSceneCursor({ dragging: false })
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
   }
 
   const ringComponent = useMemo(() => {
@@ -192,7 +261,15 @@ export function Planet({ planet, children }: PlanetProps) {
 
   return (
     <group ref={groupRef}>
-      <Sphere ref={meshRef} args={[planet.size, 64, 64]}>
+      <Sphere
+        ref={meshRef}
+        args={[planet.size, 64, 64]}
+        onPointerDown={startSpinDrag}
+        // The focused planet owns clicks on it (a moon or planet behind must not react)
+        onClick={(event) => canSpin && event.stopPropagation()}
+        onPointerOver={() => canSpin && setSceneCursor({ grabTarget: true })}
+        onPointerOut={() => setSceneCursor({ grabTarget: false })}
+      >
         {isEarth ? (
           <Earth radius={planet.size} fallbackColor={planet.color} />
         ) : (
@@ -207,19 +284,20 @@ export function Planet({ planet, children }: PlanetProps) {
 
       {ringComponent}
 
-      {/* Generous invisible hit area so small planets are easy to hover/click (overview only) */}
-      {isOverview && (
+      {/* Generous invisible hit area so small planets are easy to hover/click (any planet but the focused one) */}
+      {!isActive && (
         <mesh
           ref={hitRef}
           userData={{ planetHitArea: true }}
           onClick={handleClick}
           onPointerMove={(event) => {
-            setHovered(isAimedAt(event))
-            document.body.style.cursor = 'pointer'
+            const aimed = isAimedAt(event)
+            setHovered(aimed)
+            setSceneCursor({ pointer: aimed })
           }}
           onPointerLeave={() => {
             setHovered(false)
-            document.body.style.cursor = 'default'
+            setSceneCursor({ pointer: false })
           }}
         >
           <sphereGeometry args={[Math.max(planet.size * 1.6, 0.9), 16, 16]} />
@@ -249,7 +327,7 @@ export function Planet({ planet, children }: PlanetProps) {
         </Html>
       )}
 
-      {hovered && isOverview && (
+      {hovered && !isActive && (
         <Html
           position={[0, planet.size + 0.8, 0]}
           center

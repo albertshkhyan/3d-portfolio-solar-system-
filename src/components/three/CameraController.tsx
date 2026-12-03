@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib'
@@ -9,12 +9,14 @@ import type { SectionId } from '../../types'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PLANETS } from '../../data/portfolio'
 import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
+import { bindSceneCursor, setSceneCursor } from '../../lib/sceneCursor'
 
 const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
 const OVERVIEW_TARGET = new Vector3(...CAMERA.OVERVIEW_TARGET)
 const _direction = new Vector3()
 const _target = new Vector3()
 const _sunPos = new Vector3(0, 0, 0)
+const UP = new Vector3(0, 1, 0)
 /** Minimum change (radians) before camera angles are written to the store */
 const SPHERICAL_EPSILON = 0.001
 /** Minimum change (screen %) before the sun overlay position is written to the store */
@@ -26,7 +28,7 @@ const FRAMING_EPSILON_PX = 0.5
 
 export function CameraController() {
   const controlsRef = useRef<OrbitControlsType>(null)
-  const { camera, size } = useThree()
+  const { camera, size, gl } = useThree()
   /** Current projection offset (px) used to keep the focused planet clear of the panel */
   const viewOffset = useRef({ x: 0, y: 0 })
   const activeSection = useAppStore((state) => state.activeSection)
@@ -42,6 +44,8 @@ export function CameraController() {
    * the resting pose (the guided camera stops easing back to the preset). Reset on navigation.
    */
   const userDrivingRef = useRef(false)
+  /** Seconds the overview has been left alone (drives the idle orbit) */
+  const overviewIdleRef = useRef(0)
   /** When set, camera smoothly zooms out to this distance (e.g. Milky Way view) */
   const zoomToDistanceRef = useRef<number | null>(null)
   /** When set, camera is lerping back to overview over RESET_ANIMATION_DURATION */
@@ -53,6 +57,15 @@ export function CameraController() {
 
   const isOverview = activeSection === 'overview'
   const controlsEnabled = isOverview || isFreeCamera
+
+  // Grab cursor wherever the scene can be dragged
+  useEffect(() => {
+    bindSceneCursor(gl.domElement)
+    return () => bindSceneCursor(null)
+  }, [gl])
+  useEffect(() => {
+    setSceneCursor({ draggable: controlsEnabled })
+  }, [controlsEnabled])
 
   useFrame(({ invalidate }, rawDelta) => {
     const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
@@ -96,6 +109,7 @@ export function CameraController() {
 
     if (prevSection.current !== currentSection) {
       userDrivingRef.current = false
+      overviewIdleRef.current = 0
       if (currentIsOverview) {
         targetCamPos.current.copy(OVERVIEW_POSITION)
         targetLookAt.current.copy(OVERVIEW_TARGET)
@@ -191,6 +205,14 @@ export function CameraController() {
       targetLookAt.current.copy(controls.target)
       currentLookAt.current.copy(controls.target)
     } else if (!currentIsFreeCamera) {
+      // Idle overview: slowly orbit the preset pose around the sun. Signals the scene is 3D and
+      // explorable; stops for good (this visit) on the first drag/zoom. Never while paused.
+      if (currentIsOverview && !state.isPaused && !zoomToDistanceRef.current && !resetAnimationRef.current) {
+        overviewIdleRef.current += delta
+        if (overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S) {
+          targetCamPos.current.applyAxisAngle(UP, CAMERA.IDLE_ROTATE_SPEED * delta)
+        }
+      }
       camera.position.lerp(targetCamPos.current, ANIMATION.LERP_FACTOR)
       currentLookAt.current.lerp(targetLookAt.current, ANIMATION.LERP_FACTOR)
       camera.lookAt(currentLookAt.current)
@@ -296,7 +318,9 @@ export function CameraController() {
       onStart={() => {
         // Fires on drag, wheel and pinch (not on programmatic updates)
         userDrivingRef.current = true
+        setSceneCursor({ dragging: true })
       }}
+      onEnd={() => setSceneCursor({ dragging: false })}
     />
   )
 }

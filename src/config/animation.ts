@@ -41,6 +41,10 @@ export const CAMERA = {
   NEAR: 0.1,
   FAR: 1000,
   MIN_DISTANCE: 5,
+  /** Overview idle orbit: starts after this many seconds without interaction, stops on the first one */
+  IDLE_ROTATE_DELAY_S: 3,
+  /** Overview idle orbit speed (radians per second around the sun) */
+  IDLE_ROTATE_SPEED: 0.04,
   MAX_DISTANCE: 350,
   /** When camera distance exceeds this, start fading in the 2D Milky Way overlay */
   MILKY_WAY_OVERLAY_THRESHOLD: 120,

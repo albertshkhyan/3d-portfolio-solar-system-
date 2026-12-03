@@ -107,7 +107,7 @@ export function HeroHeader() {
                 transition={{ delay: 0.8 }}
                 className="text-[12px] text-zinc-500"
               >
-                Or click any planet to explore
+                Or click any planet to explore · drag to look around
               </motion.p>
             )}
           </div>

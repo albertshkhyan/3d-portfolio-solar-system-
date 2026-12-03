@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import type { Group } from 'three'
@@ -41,10 +41,11 @@ const categoryRings: Record<Skill['category'], number> = {
 
 export function Asteroid({ skill, index, total }: AsteroidProps) {
   const groupRef = useRef<Group>(null)
-  const [hovered, setHovered] = useState(false)
 
-  const activeSection = useAppStore((state) => state.activeSection)
-  const isSkillsActive = activeSection === 'skills'
+  const isSkillsActive = useAppStore((state) => state.activeSection === 'skills')
+  // Highlighted from either side: hovering this asteroid, or its badge in the Skills panel
+  const hovered = useAppStore((state) => state.highlightedSkill === skill.name)
+  const setHighlightedSkill = useAppStore((state) => state.setHighlightedSkill)
 
   const orbitRadius = categoryRings[skill.category]
   const baseAngle = (index / total) * Math.PI * 2
@@ -58,11 +59,11 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
     const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current) return
 
-    const isPaused = useAppStore.getState().isPaused
+    const state = useAppStore.getState()
 
-    if (!isPaused) {
+    if (!state.isPaused) {
       const speedMultiplier = isSkillsActive ? 0.03 : 0.1
-      const currentSpeed = hovered ? 0 : speedMultiplier
+      const currentSpeed = state.highlightedSkill === skill.name ? 0 : speedMultiplier
       angleRef.current += delta * currentSpeed
     }
 
@@ -91,18 +92,14 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
           style={{
             width: `${size}px`,
             height: `${size}px`,
-            cursor: 'pointer',
+            cursor: 'default',
             transition: 'transform 0.2s ease, filter 0.2s ease',
             transform: hovered ? 'scale(1.25)' : 'scale(1)',
             filter: hovered ? 'drop-shadow(0 0 12px rgba(255,255,255,0.8))' : 'none',
           }}
-          onMouseEnter={() => {
-            setHovered(true)
-            document.body.style.cursor = 'pointer'
-          }}
+          onMouseEnter={() => setHighlightedSkill(skill.name)}
           onMouseLeave={() => {
-            setHovered(false)
-            document.body.style.cursor = 'default'
+            if (useAppStore.getState().highlightedSkill === skill.name) setHighlightedSkill(null)
           }}
         >
           <img
@@ -117,8 +114,6 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
               height: '100%',
             }}
             draggable={false}
-            onLoad={() => console.log(`[Skill] Icon loaded: ${skill.name}`)}
-            onError={() => console.error(`[Skill] Icon failed: ${skill.name}`)}
           />
         </div>
       </Html>
