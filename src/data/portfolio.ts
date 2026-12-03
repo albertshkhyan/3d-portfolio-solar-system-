@@ -55,6 +55,12 @@ const EARTH_SPIN = 0.012
 const spinSpeed = (siderealDayInEarthDays: number) => EARTH_SPIN / siderealDayInEarthDays
 
 /**
+ * Not to scale (at true scale every planet would be a sub-pixel dot), but by one rule:
+ * - size ∝ √(real radius), Earth = 0.65 (the Sun is capped: see Sun.tsx);
+ * - distances: as close as the skills belt (Venus), the project moons (Mars) and Saturn's rings
+ *   allow without overlapping a neighbour's orbit. That puts Mercury and Venus at almost their real
+ *   proportions of Earth's distance (0.38 and 0.69; real 0.39 and 0.72), then the outer planets
+ *   compressed, with a wider gap between Mars and Jupiter.
  * Orbits: real inclination and ascending node (degrees, relative to Earth's orbit) and axial
  * tilt; orbital speeds follow Kepler's third law from the distances (see lib/orbits).
  */
@@ -63,7 +69,7 @@ export const PLANETS: Planet[] = [
     id: 'about',
     name: 'Mercury',
     label: 'About Me',
-    distance: 4,
+    distance: 5,
     size: 0.4,
     color: '#8c8c8c',
     /** Mercury: the most tilted orbit; spins once per ~59 days */
@@ -79,8 +85,8 @@ export const PLANETS: Planet[] = [
     id: 'skills',
     name: 'Venus',
     label: 'Skills',
-    distance: 6,
-    size: 0.6,
+    distance: 9,
+    size: 0.63,
     color: '#e6b800',
     emissive: '#ff9500',
     /** Venus: axis flipped (177°), so it spins backwards, once per 243 days */
@@ -96,7 +102,7 @@ export const PLANETS: Planet[] = [
     id: 'experience',
     name: 'Earth',
     label: 'Experience',
-    distance: 8,
+    distance: 13,
     size: 0.65,
     color: '#4a90d9',
     emissive: '#2d5a87',
@@ -116,8 +122,8 @@ export const PLANETS: Planet[] = [
     id: 'projects',
     name: 'Mars',
     label: 'Projects',
-    distance: 10,
-    size: 0.5,
+    distance: 17,
+    size: 0.47,
     color: '#c1440e',
     emissive: '#8b0000',
     inclination: 1.85,
@@ -132,8 +138,8 @@ export const PLANETS: Planet[] = [
     id: 'architecture',
     name: 'Jupiter',
     label: 'Architecture',
-    distance: 14,
-    size: 1.2,
+    distance: 24,
+    size: 2.2,
     color: '#d4a574',
     emissive: '#8b6914',
     inclination: 1.3,
@@ -141,15 +147,15 @@ export const PLANETS: Planet[] = [
     axialTilt: 3.13,
     rotationSpeed: spinSpeed(0.414),
     initialAngle: (4 * Math.PI) / 3,
-    cameraOffset: [5, 2.5, 5],
+    cameraOffset: [9, 4.5, 9],
     texture: TEXTURES.jupiter,
   },
   {
     id: 'devops',
     name: 'Saturn',
     label: 'DevOps',
-    distance: 18,
-    size: 1.0,
+    distance: 31,
+    size: 2.0,
     color: '#c9b896',
     emissive: '#8b7355',
     inclination: 2.49,
@@ -158,7 +164,7 @@ export const PLANETS: Planet[] = [
     rotationSpeed: spinSpeed(0.444),
     initialAngle: (5 * Math.PI) / 3,
     hasRings: true,
-    cameraOffset: [6, 3, 6],
+    cameraOffset: [12, 6, 12],
     texture: TEXTURES.saturn,
     ringTexture: TEXTURES.saturnRing,
   },
@@ -166,8 +172,8 @@ export const PLANETS: Planet[] = [
     id: 'contact',
     name: 'Neptune',
     label: 'Contact',
-    distance: 22,
-    size: 0.8,
+    distance: 39,
+    size: 1.3,
     color: '#4169e1',
     emissive: '#191970',
     inclination: 1.77,
@@ -175,7 +181,7 @@ export const PLANETS: Planet[] = [
     axialTilt: 28.32,
     rotationSpeed: spinSpeed(0.671),
     initialAngle: (7 * Math.PI) / 4,
-    cameraOffset: [4, 2, 4],
+    cameraOffset: [6.5, 3.2, 6.5],
     texture: TEXTURES.neptune,
   },
 ]

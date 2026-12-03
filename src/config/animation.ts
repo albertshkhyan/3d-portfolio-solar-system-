@@ -13,7 +13,7 @@ export const ANIMATION = {
   /** Earth's orbit: angular speed (before ORBIT_SPEED_MULTIPLIER) at its distance. Every other
    *  orbit follows from Kepler's third law (angular speed ∝ distance^-1.5). */
   EARTH_ORBIT_SPEED: 0.25,
-  EARTH_ORBIT_DISTANCE: 8,
+  EARTH_ORBIT_DISTANCE: 13,
 } as const
 
 export const Z_INDEX = {
@@ -28,12 +28,12 @@ export const Z_INDEX = {
 
 export const MINIMAP = {
   SIZE: 160,
-  MAX_DISTANCE: 24,
+  MAX_DISTANCE: 41,
   UPDATE_INTERVAL_MS: 50,
 } as const
 
 export const CAMERA = {
-  OVERVIEW_POSITION: [30, 25, 30] as const,
+  OVERVIEW_POSITION: [48, 38, 48] as const,
   OVERVIEW_TARGET: [0, 0, 0] as const,
   FOV: 60,
   NEAR: 0.1,
@@ -86,8 +86,8 @@ export const FOCUS_FRAMING = {
 /** Fog tuned by camera distance: denser when zoomed in, relaxed when zoomed out toward Milky Way */
 export const FOG = {
   /** Zoomed in (distance < FOG_DENSE_UNTIL): dense "in space" fog */
-  DENSE_NEAR: 35,
-  DENSE_FAR: 95,
+  DENSE_NEAR: 60,
+  DENSE_FAR: 165,
   /** Zoomed out (distance > FOG_RELAXED_FROM): relaxed so scene fades into overlay */
   RELAXED_NEAR: 50,
   RELAXED_FAR: 320,
