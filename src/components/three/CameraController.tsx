@@ -10,6 +10,7 @@ import { planetPositions } from '../../store/usePlanetPositions'
 import { PLANETS } from '../../data/portfolio'
 import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
 import { bindSceneCursor, setSceneCursor } from '../../lib/sceneCursor'
+import { warpSignal } from '../../lib/warp'
 
 const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
 const OVERVIEW_TARGET = new Vector3(...CAMERA.OVERVIEW_TARGET)
@@ -43,6 +44,8 @@ export function CameraController() {
   const overviewIdleRef = useRef(0)
   /** When set, camera smoothly zooms out to this distance (e.g. Milky Way view) */
   const zoomToDistanceRef = useRef<number | null>(null)
+  /** Last frame's camera distance, for the warp streaks' speed */
+  const prevDistRef = useRef(0)
   /** When set, camera is lerping back to overview over RESET_ANIMATION_DURATION */
   const resetAnimationRef = useRef<{
     startPos: Vector3
@@ -261,6 +264,10 @@ export function CameraController() {
     const targetPoint = controlsRef.current?.target ?? currentLookAt.current
     const dist = camera.position.distanceTo(targetPoint)
     const roundedDist = Math.round(dist * 10) / 10
+    if (prevDistRef.current > 0 && delta > 0) {
+      warpSignal.radialSpeed = (dist - prevDistRef.current) / delta / Math.max(dist, 1)
+    }
+    prevDistRef.current = dist
     if (roundedDist !== store.cameraDistance) {
       store.setCameraDistance(roundedDist)
     }
