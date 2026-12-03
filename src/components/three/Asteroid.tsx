@@ -78,7 +78,8 @@ export function Asteroid({ skill, index, total }: AsteroidProps) {
       <Html
         center
         occlude={false}
-        zIndexRange={[100, 0]}
+        // Below the planet name labels (10), so a crowded overview keeps names readable
+        zIndexRange={[9, 0]}
         style={{
           width: `${size}px`,
           height: `${size}px`,

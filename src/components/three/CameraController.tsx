@@ -9,7 +9,7 @@ import type { SectionId } from '../../types'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PLANETS } from '../../data/portfolio'
 import { ANIMATION, CAMERA, FOCUS_FRAMING } from '../../config/animation'
-import { bindSceneCursor, setSceneCursor } from '../../lib/sceneCursor'
+import { bindSceneCursor, isPointerOnTarget, setSceneCursor } from '../../lib/sceneCursor'
 import { warpSignal } from '../../lib/warp'
 
 const OVERVIEW_POSITION = new Vector3(...CAMERA.OVERVIEW_POSITION)
@@ -209,7 +209,8 @@ export function CameraController() {
       // explorable; stops for good (this visit) on the first drag/zoom. Never while paused.
       if (currentIsOverview && !state.isPaused && !zoomToDistanceRef.current && !resetAnimationRef.current) {
         overviewIdleRef.current += delta
-        if (overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S) {
+        // Hold still while the pointer is on a planet or moon, so it stays under the pointer
+        if (overviewIdleRef.current > CAMERA.IDLE_ROTATE_DELAY_S && !isPointerOnTarget()) {
           targetCamPos.current.applyAxisAngle(UP, CAMERA.IDLE_ROTATE_SPEED * delta)
         }
       }

@@ -4,13 +4,14 @@ import { Sphere, Html, Ring } from '@react-three/drei'
 import { DoubleSide, MathUtils, ShaderChunk, Vector3 } from 'three'
 import type { Mesh, Group, Object3D, PerspectiveCamera, WebGLProgramParametersWithUniforms } from 'three'
 import type { Planet as PlanetType } from '../../types'
+import { PLANETS } from '../../data/portfolio'
 import { useAppStore, SECTIONS_ORDER, useCachedTexture } from '../../store'
 import { planetPositions } from '../../store/usePlanetPositions'
 import { PlanetTooltip } from '../ui/PlanetTooltip'
 import { ANIMATION } from '../../config/animation'
 import { SECTION_META } from '../../data/sections'
 import { Earth } from './Earth'
-import { LABEL_OFFSET, hiddenLabels } from '../../lib/labelLayout'
+import { LABEL_OFFSET, hiddenLabels, labelShifts } from '../../lib/labelLayout'
 import { setSceneCursor } from '../../lib/sceneCursor'
 import { keplerAngularSpeed, orbitPoint } from '../../lib/orbits'
 
@@ -32,6 +33,7 @@ function softTerminator(shader: WebGLProgramParametersWithUniforms) {
 const softTerminatorKey = () => 'soft-terminator'
 
 const _hitCenter = new Vector3()
+const _focusCenter = new Vector3()
 const _orbit = { x: 0, y: 0, z: 0 }
 
 /**
@@ -44,7 +46,7 @@ function closestPlanetHit(event: ThreeEvent<PointerEvent | MouseEvent>): Object3
   let best: Object3D | null = null
   let bestDistance = Infinity
   for (const { object } of event.intersections) {
-    if (!object.userData.planetHitArea) continue
+    if (!object.userData.planetHitArea || object.userData.disabled) continue
     object.getWorldPosition(_hitCenter).project(event.camera)
     const dx = (_hitCenter.x - event.pointer.x) * aspect
     const dy = _hitCenter.y - event.pointer.y
@@ -66,6 +68,11 @@ const NEAR_CAMERA_MARGIN = 2
 const SPIN_PER_PX = 0.01
 const SPIN_DAMPING = 2.5
 const SPIN_MAX_VELOCITY = 12
+/** Smallest click/hover target on screen (radius, px), so far-away planets stay easy to hit */
+const MIN_HIT_RADIUS_PX = 22
+/** Inside a section: a planet whose disc overlaps the focused one on screen (from behind) fades
+ *  out and stops reacting, so a slightly missed click doesn't fly elsewhere. Margin in px. */
+const BEHIND_FOCUS_MARGIN_PX = 24
 
 interface PlanetProps {
   planet: PlanetType
@@ -78,6 +85,10 @@ export function Planet({ planet, children }: PlanetProps) {
   const hitRef = useRef<Mesh>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
   const [hovered, setHovered] = useState(false)
+  const hoveredRef = useRef(false)
+  useEffect(() => {
+    hoveredRef.current = hovered
+  }, [hovered])
 
   const isEarth = planet.name === 'Earth'
   // Earth manages its own layered textures
@@ -127,7 +138,7 @@ export function Planet({ planet, children }: PlanetProps) {
     planetPositions.setPosition(planet.id, { angle: planet.initialAngle, x, y, z })
   }, [planet])
 
-  useFrame(({ camera, invalidate }, rawDelta) => {
+  useFrame(({ camera, invalidate, size }, rawDelta) => {
     const delta = Math.min(rawDelta, ANIMATION.MAX_FRAME_DELTA)
     if (!groupRef.current || !meshRef.current) return
 
@@ -137,7 +148,8 @@ export function Planet({ planet, children }: PlanetProps) {
     const isActive = currentSection === planet.id
     const isOverview = currentSection === 'overview'
 
-    if (!isPaused && (isOverview || !isActive)) {
+    // Hold still while hovered, so the planet doesn't drift out from under the pointer
+    if (!isPaused && (isOverview || !isActive) && !hoveredRef.current) {
       angleRef.current += delta * orbitSpeed * ANIMATION.ORBIT_SPEED_MULTIPLIER
     }
 
@@ -147,12 +159,43 @@ export function Planet({ planet, children }: PlanetProps) {
     // While a section is focused, fade out other planets that drift close to the camera
     // so they never block the view of the focused planet.
     const near = planet.size * NEAR_CAMERA_SIZE_FACTOR + NEAR_CAMERA_MARGIN
-    const blocking =
-      !isOverview && !isActive && camera.position.distanceTo(groupRef.current.position) < near
+    const cameraDistance = camera.position.distanceTo(groupRef.current.position)
+    const fov = (camera as PerspectiveCamera).fov ?? 60
+    /** Pixels per world unit at a given distance from the camera */
+    const pxPerUnit = (distance: number) =>
+      size.height / 2 / (Math.tan((fov * Math.PI) / 360) * Math.max(distance, 0.001))
+    let behindFocus = false
+    if (!isOverview && !isActive) {
+      const focus = PLANETS.find((p) => p.id === currentSection)
+      const focusPosition = focus && planetPositions.getPosition(focus.id)
+      if (focus && focusPosition) {
+        _focusCenter.set(focusPosition.x, focusPosition.y, focusPosition.z)
+        const focusDistance = camera.position.distanceTo(_focusCenter)
+        if (cameraDistance > focusDistance) {
+          const focusRadiusPx = focus.size * pxPerUnit(focusDistance)
+          const ownRadiusPx = planet.size * (planet.hasRings ? 2.2 : 1) * pxPerUnit(cameraDistance)
+          _focusCenter.project(camera)
+          _hitCenter.copy(groupRef.current.position).project(camera)
+          const dx = ((_hitCenter.x - _focusCenter.x) * size.width) / 2
+          const dy = ((_hitCenter.y - _focusCenter.y) * size.height) / 2
+          behindFocus = Math.hypot(dx, dy) < focusRadiusPx + ownRadiusPx + BEHIND_FOCUS_MARGIN_PX
+        }
+      }
+    }
+    const blocking = !isOverview && !isActive && (cameraDistance < near || behindFocus)
     const targetVisibility = blocking ? 0 : 1
     visibilityRef.current = MathUtils.damp(visibilityRef.current, targetVisibility, 6, delta)
     groupRef.current.visible = visibilityRef.current > 0.01
     groupRef.current.scale.setScalar(Math.max(visibilityRef.current, 0.001))
+
+    // Click area: generous around the planet, and never smaller than MIN_HIT_RADIUS_PX on screen.
+    // (The group's fade scale applies on top, so it shrinks away with a faded planet.)
+    const hit = hitRef.current
+    if (hit) {
+      const radius = Math.max(planet.size * 1.6, MIN_HIT_RADIUS_PX / pxPerUnit(cameraDistance))
+      hit.scale.setScalar(radius)
+      hit.userData.disabled = visibilityRef.current < 0.5
+    }
 
     planetPositions.setPosition(planet.id, { angle: angleRef.current, x, y, z })
 
@@ -172,13 +215,18 @@ export function Planet({ planet, children }: PlanetProps) {
     meshRef.current.scale.setScalar(scaleRef.current)
 
     // Fade the label out while it would overlap a nearer planet's label (see LabelDeclutter)
+    // or move it above/beside the planet when that's where it fits
     const label = labelRef.current
     if (label) {
       const hide = hiddenLabels.has(planet.id)
       if (label.dataset.hidden !== String(hide)) {
         label.dataset.hidden = String(hide)
         label.style.opacity = hide ? '0' : ''
+        label.style.pointerEvents = hide ? 'none' : ''
       }
+      const shift = labelShifts.get(planet.id)
+      const transform = shift ? `translate(${Math.round(shift.x)}px, ${Math.round(shift.y)}px)` : ''
+      if (label.style.transform !== transform) label.style.transform = transform
     }
 
     // On-demand rendering: keep drawing until the hover scale and fade have settled
@@ -197,7 +245,7 @@ export function Planet({ planet, children }: PlanetProps) {
 
   /** Visible (not faded out near the camera) and the closest planet to the pointer */
   const isAimedAt = (event: ThreeEvent<PointerEvent | MouseEvent>) =>
-    Boolean(groupRef.current?.visible) && closestPlanetHit(event) === hitRef.current
+    visibilityRef.current > 0.5 && closestPlanetHit(event) === hitRef.current
 
   // In the overview and inside sections alike: click any other planet to fly straight to it
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -327,7 +375,8 @@ export function Planet({ planet, children }: PlanetProps) {
             setSceneCursor({ pointer: false })
           }}
         >
-          <sphereGeometry args={[Math.max(planet.size * 1.6, 0.9), 16, 16]} />
+          {/* Unit sphere: scaled every frame to the on-screen minimum */}
+          <sphereGeometry args={[1, 16, 16]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
@@ -339,10 +388,14 @@ export function Planet({ planet, children }: PlanetProps) {
           zIndexRange={[10, 0]}
           style={{ pointerEvents: 'none' }}
         >
+          {/* Clickable too: a bigger, steadier target than a far-away planet (the section rail
+              is the keyboard/screen-reader route, so this stays aria-hidden) */}
           <span
             ref={labelRef}
-            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none
-                       transition-opacity duration-200 bg-surface/80 border border-line text-[11px] font-medium text-ink-2"
+            onClick={() => setActiveSection(planet.id)}
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full whitespace-nowrap select-none cursor-pointer
+                       pointer-events-auto transition-[opacity,color,border-color] duration-200 bg-surface/80 border border-line
+                       text-[11px] font-medium text-ink-2 hover:text-ink hover:border-line-strong"
             aria-hidden="true"
           >
             <span
